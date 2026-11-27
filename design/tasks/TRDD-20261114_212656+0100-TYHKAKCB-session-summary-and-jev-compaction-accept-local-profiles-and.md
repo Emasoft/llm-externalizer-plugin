@@ -4,7 +4,7 @@ title: session-summary and Jev compaction accept local profiles and prefer Local
 column: design
 status: tasked
 created: 2026-11-14T21:26:56+0100
-updated: 2026-11-18T17:01:50+0100
+updated: 2026-11-27T18:20:05+0100
 current-owner: main-agent@llm-externalizer-plugin
 created-by: main-agent@llm-externalizer-plugin
 task-type: feature
@@ -60,3 +60,4 @@ driver.test.ts not run by the worker (rule); coordinator to run it before push.
 
 2026-11-18T16:59:49+0100 main agent ruling (delegated by USER 2026-11-18, "solve all issues yourself. i need results."; not an owner answer): D2 = A: the local model for session summaries is the LFM3 GGUF via local_llama, calibrated first on OZDCW0MF (K1). D1 (chain order) is NOT ruled and stays a USER question: the owner text "Always use the locale inferencer" (#111) points to local first; the USER permission of 2026-11-18 to send sessions to free models named the janitor secrets-shield, while the product redacts with llm-ext own safeRedact (G49XPDNI line 46, a main-agent decision); the shipped order (remote free first, local last) stays until the USER answers. Same question as SZ7TO9FW Q9. This card stays open (column design); box 4 is struck by the edit of this turn, not by an owner answer. Code is in c4dc6bd5 (v14.3.0); 5638718b and cf7873ae are old-line SHAs not on HEAD, history pointers only.
 2026-11-18T17:01:48+0100 Check 2026-11-18: git grep at c4dc6bd5 finds resolveSessionSummaryChain (session_summary/local-model.ts:348) and session_summary: LFP (tools/definitions.ts:354), so the code claim behind implementation-commits [c4dc6bd5] holds. Box 4 is struck by ruling; no real local summary run was verified (K1 OZDCW0MF, K2 AWAUDOGX).
+2026-11-27T18:20:05+0100 main agent: measured on TRDD-OZDCW0MF 2026-11-27: the LFM3 GGUF (AtomicChat LFM3-1.7B-Uncensored-GGUF AD-Q6_K) has fill_tokens aggregate 0 (unfit for aggregate, quality-limited, every failed reply cut at the 2048-token thinking-off cap). session_summary maps to kind aggregate (local-input-budget.ts line 70); planLocalSizing then throws in localInputBudget on a fill of 0 (lines 181-185) and planLocalSummaryModel marks the model unusable (session_summary/local-model.ts lines 123-128). So ruling D2 = A (the LFM3 GGUF serves session summaries) is not met by the measured model. The other local candidates (bartowski Nanbeige4.2-3B Q6_K, insraq Qwen3.5-4B Q8_0, the two MLX models) are not calibrated yet. Card stays open in design; D1 (chain order) is still a USER question.
