@@ -1,10 +1,10 @@
 ---
 trdd-id: 5KZJQ9N4
 title: Five input-args failures on Windows have no known cause
-column: todo
-status: tasked
+column: complete
+status: archived
 created: 2026-11-18T16:54:15+0100
-updated: 2026-11-26T19:56:49+0100
+updated: 2026-11-27T06:15:22+0100
 current-owner: main-agent@llm-externalizer-plugin
 created-by: main-agent@llm-externalizer-plugin
 task-type: spike
@@ -35,7 +35,13 @@ Failing tests (group, log line, file, test name, first error line; log order):
 
 - 2026-11-18T16:54:15+0100 — MANDATE issued by main-agent@llm-externalizer-plugin (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
 - 2026-11-20T00:28:27+0100 — column → todo by main-agent@llm-externalizer-plugin.
+- 2026-11-27T06:15:22+0100 — COMPLETE by main-agent@llm-externalizer-plugin. acceptance met; Windows CI run 45936799735 on candidate 52e8597a (released as v14.7.16) and Windows CI run 45940973041 on main both finished with 0 failures (2026-11-27).
 
 ## Notes
 
 2026-11-26T19:56:47+0100 Fixed on dev/after-14.3.0 by b2b4633e (input-args ids resolved, chmod case skipped on win32). Investigation: reports_dev/windows-investigation/; plan FIX-PLAN.md. macOS: tsc, eslint and the 36 changed test files pass. Windows CI not yet run (needs a release candidate, blocked on the llama-server repair).
+2026-11-27T06:11:48+0100 main agent: Fixed by b2b4633e and a8407a5c. Windows CI run 45936799735 passed on candidate 52e8597a, published as v14.7.16; Release, CI and Windows on main green (2026-11-27).
+
+## Acceptance criteria
+
+- [x] The Windows failures this card lists no longer fail: Windows CI run 45936799735 on candidate 52e8597a (released as v14.7.16) and Windows CI run 45940973041 on main both finished with 0 failures (2026-11-27). Fixed by b2b4633e and a8407a5c.

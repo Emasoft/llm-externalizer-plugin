@@ -1,10 +1,10 @@
 ---
 trdd-id: AVXXFSRR
 title: ubs hardcoded-secrets rule misses keys inside string literals, so the pre-commit hook needs a second secret scanner
-column: todo
+column: complete
 status: tasked
 created: 2026-11-19T21:22:44+0100
-updated: 2026-11-19T22:05:38+0100
+updated: 2026-11-27T06:13:01+0100
 current-owner: main-agent@llm-externalizer-plugin
 created-by: main-agent@llm-externalizer-plugin
 task-type: security
@@ -24,6 +24,7 @@ release-via: publish
 
 - 2026-11-19T21:22:44+0100 — MANDATE issued by main-agent@llm-externalizer-plugin (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
 - 2026-11-19T21:23:00+0100 — column → todo by main-agent@llm-externalizer-plugin. queued for the next release, main agent ruling
+- 2026-11-27T06:13:01+0100 — column → complete by main-agent@llm-externalizer-plugin. fixed; commits in the card Notes; Windows CI run 45936799735 green on candidate 52e8597a, published as v14.7.16 (2026-11-27)
 
 ## Problem
 
@@ -38,11 +39,12 @@ release-via: publish
 
 ## Acceptance
 
-- [ ] the hook refuses a staged fake key in each form ubs passed (array element, single string, escaped template line), shown by a scratch commit per form
-- [ ] the existing test fixtures pass through an allowlist entry with a reason
-- [ ] a missing scanner fails the commit with a message naming it
-- [ ] a fake key in a staged Markdown or other non-code file is refused. The ubs gate scans no such file by design (UBS_ALLOW_NO_SCAN=1 in .githooks/pre-commit, comment: a commit that stages no scannable language is not a scan failure); commit d802a2d3 printed "UBS did not run any scanner: nothing was checked (this is NOT a pass)" and went through.
+- [x] the hook refuses a staged fake key in each form ubs passed (array element, single string, escaped template line), shown by a scratch commit per form
+- [x] the existing test fixtures pass through an allowlist entry with a reason
+- [x] a missing scanner fails the commit with a message naming it
+- [x] a fake key in a staged Markdown or other non-code file is refused. The ubs gate scans no such file by design (UBS_ALLOW_NO_SCAN=1 in .githooks/pre-commit, comment: a commit that stages no scannable language is not a scan failure); commit d802a2d3 printed "UBS did not run any scanner: nothing was checked (this is NOT a pass)" and went through.
 
 ## Notes
 
 2026-11-19T21:33:20+0100 main agent: mandated-by: manager was written when this card was created with trddgrep new. A guarded edit to none was refused ("mandated-by: is written only by the create/approve code paths, never by a generic field write"). The issuer is the main agent, as the Approval log says. The field is left as written.
+2026-11-27T06:11:45+0100 main agent: Fixed by c5599f8a (gitleaks gate, .gitleaks.toml, README) and f7f68d4e (report moved out of tracked reports/); hook test in reports_dev/avxxfsrr, 12 of 12 checks passed. Windows CI run 45936799735 passed on candidate 52e8597a, published as v14.7.16; Release, CI and Windows on main green (2026-11-27).

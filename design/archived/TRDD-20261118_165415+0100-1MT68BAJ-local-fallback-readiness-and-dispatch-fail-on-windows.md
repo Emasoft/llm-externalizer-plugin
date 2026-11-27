@@ -1,10 +1,10 @@
 ---
 trdd-id: 1MT68BAJ
 title: Local fallback readiness and dispatch fail on Windows
-column: todo
-status: tasked
+column: complete
+status: archived
 created: 2026-11-18T16:54:15+0100
-updated: 2026-11-26T19:56:31+0100
+updated: 2026-11-27T06:15:18+0100
 current-owner: main-agent@llm-externalizer-plugin
 created-by: main-agent@llm-externalizer-plugin
 task-type: bugfix
@@ -68,6 +68,7 @@ Failing tests (group, log line, file, test name, first error line; log order):
 
 - 2026-11-18T16:54:15+0100 — MANDATE issued by main-agent@llm-externalizer-plugin (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
 - 2026-11-20T00:28:25+0100 — column → todo by main-agent@llm-externalizer-plugin.
+- 2026-11-27T06:15:18+0100 — COMPLETE by main-agent@llm-externalizer-plugin. acceptance met; Windows CI run 45936799735 on candidate 52e8597a (released as v14.7.16) and Windows CI run 45940973041 on main both finished with 0 failures (2026-11-27).
 
 ## Notes
 
@@ -75,3 +76,8 @@ Failing tests (group, log line, file, test name, first error line; log order):
 2026-11-20T04:47:25+0100 main agent (written by worker): the test wrapper on the index.ts entry (log 4287) is restored. 62f5c817 removed it when it refreshed the titles; CPV rule RC-164 then read '> index.ts' as a shell redirect and stopped the 14.7.8 publish (CPV issue 281, open). Keep the wrapper until issue 281 is fixed. Mechanical change, no fact changed.
 2026-11-20T05:05:10+0100 main agent correction: the note above ends 'Mechanical change, no fact changed'. The wrapper restore is mechanical, but the note itself adds a guardrail (keep the wrapper until CPV issue 281 is fixed), which is why updated: was bumped (commit 94ba99e5).
 2026-11-26T19:56:29+0100 Fixed on dev/after-14.3.0 by fb5050b5 (fake engines named .exe, PATH joined with the platform delimiter). Investigation: reports_dev/windows-investigation/; plan FIX-PLAN.md. macOS: tsc, eslint and the 36 changed test files pass. Windows CI not yet run (needs a release candidate, blocked on the llama-server repair).
+2026-11-27T06:11:45+0100 main agent: Fixed by fb5050b5. Windows CI run 45936799735 passed on candidate 52e8597a, published as v14.7.16; Release, CI and Windows on main green (2026-11-27).
+
+## Acceptance criteria
+
+- [x] The Windows failures this card lists no longer fail: Windows CI run 45936799735 on candidate 52e8597a (released as v14.7.16) and Windows CI run 45940973041 on main both finished with 0 failures (2026-11-27). Fixed by fb5050b5.

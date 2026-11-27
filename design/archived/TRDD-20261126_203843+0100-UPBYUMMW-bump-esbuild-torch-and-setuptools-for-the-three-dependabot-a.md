@@ -1,10 +1,10 @@
 ---
 trdd-id: UPBYUMMW
 title: Bump esbuild, torch and setuptools for the three Dependabot alerts still real on dev
-column: testing
-status: tasked
+column: complete
+status: archived
 created: 2026-11-26T20:38:43+0100
-updated: 2026-11-26T20:43:42+0100
+updated: 2026-11-27T06:15:26+0100
 current-owner: main-agent@llm-externalizer-plugin
 created-by: main-agent@llm-externalizer-plugin
 task-type: security
@@ -25,7 +25,13 @@ Open Dependabot alerts (2026-11-26, against main v14.7.8): 33. Checked against t
 ## Approval log
 
 - 2026-11-26T20:38:43+0100 — MANDATE issued by main-agent@llm-externalizer-plugin (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+- 2026-11-27T06:15:26+0100 — COMPLETE by main-agent@llm-externalizer-plugin. bumps shipped in v14.7.16.
 
 ## Notes
 
 2026-11-26T20:43:41+0100 Done on dev/after-14.3.0: 9f7d898a (esbuild 0.28.2, torch 2.15.0, setuptools 84.2.1) and 26affe4a (dist rebuilt). Checked: binding loads, build, tsc and the regex-worker, parallel-repair and pick-lock tests pass. The GitHub alerts close only when the release reaches main.
+2026-11-27T06:11:52+0100 main agent: Fixed by 9f7d898a and 26affe4a. Windows CI run 45936799735 passed on candidate 52e8597a, published as v14.7.16; Release, CI and Windows on main green (2026-11-27).
+
+## Acceptance criteria
+
+- [x] esbuild ^0.28.1 (0.28.2 locked), torch 2.15.0 and setuptools 84.2.1 ship in v14.7.16 (9f7d898a, 26affe4a); its full prepare suite, CI on main and Windows CI passed (2026-11-27). Whether GitHub closed the three Dependabot alerts was not checked.

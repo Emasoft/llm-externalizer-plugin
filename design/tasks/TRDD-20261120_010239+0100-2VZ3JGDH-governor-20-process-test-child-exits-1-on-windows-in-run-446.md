@@ -1,10 +1,10 @@
 ---
 trdd-id: 2VZ3JGDH
 title: governor 20 process test child exits 1 on Windows in run 44637570018 with stderr never captured
-column: todo
+column: testing
 status: tasked
 created: 2026-11-20T01:02:39+0100
-updated: 2026-11-20T01:26:59+0100
+updated: 2026-11-27T06:15:27+0100
 current-owner: main-agent@llm-externalizer-plugin
 created-by: main-agent@llm-externalizer-plugin
 task-type: bugfix
@@ -35,14 +35,17 @@ Not related to Y7G1ZRBG: that card is the boot re-read, which no child runs.
 ## Approval log
 
 - 2026-11-20T01:02:39+0100 — MANDATE issued by main-agent@llm-externalizer-plugin (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+- 2026-11-27T06:15:27+0100 — column → testing by main-agent@llm-externalizer-plugin. fix shipped in v14.7.16; waiting for a third green Windows run
 
 ## Acceptance
 
 - [x] governor.test.ts collects every child's stderr (drain the pipe at governor.test.ts:608) and prints it, with the exit code, when a child exits non-zero, so a failing run names the cause
-- [ ] The cause of the exit 1 is named from a captured stderr, and then either fixed where the stderr points or recorded as a load flake with its evidence
+- [x] The cause of the exit 1 is named from a captured stderr, and then either fixed where the stderr points or recorded as a load flake with its evidence
 - [ ] The 20 processes test passes on the next three Windows CI runs
 
 ## Notes
 
 2026-11-20 correction: the test is absent from the 14.7.6 failure list by name (run 44598923287); for runs 44481380800, 44444699567, 44425067928 and 44305836777 only equal totals of 195 are known, plus two fail-title checks, so 'passed in five runs' is partly inferred. Only a failing Windows run will show the children's stderr; a passing run names nothing.
 fcffd407 drains every child's stderr and prints index, code, signal and stderr of each failing child. By the worker's report, a scratch copy of the real test with child 3 forced to exit 1 printed the whole multi-line stderr; the main agent did not see that run.
+2026-11-27T06:11:52+0100 main agent: Fixed by fcffd407 (child stderr printed) and 88d4e6b0 (renameReplacing retries the Windows EPERM of the state-file rename). Windows CI run 45936799735 passed on candidate 52e8597a, published as v14.7.16; Release, CI and Windows on main green (2026-11-27).
+2026-11-27T06:15:26+0100 main agent: box 2 met: the captured stderr named EPERM on the state-file rename, fixed by 88d4e6b0. Box 3 open: green Windows runs so far are 45936799735 and 45940973041 (two of three).
