@@ -1,10 +1,10 @@
 ---
 trdd-id: OZDCW0MF
 title: Calibrate the six built-in local models and record the fit per model
-column: todo
+column: dev
 status: tasked
 created: 2026-11-18T16:58:37+0100
-updated: 2026-11-26T19:56:48+0100
+updated: 2026-11-27T08:28:33+0100
 current-owner: main-agent@llm-externalizer-plugin
 created-by: main-agent@llm-externalizer-plugin
 task-type: infra
@@ -26,7 +26,9 @@ Child of TRDD-1OOAH3LD (local_llama) and TRDD-ZGSGGHQG (locals-mlx), both left o
 ## Approval log
 
 - 2026-11-18T16:58:37+0100 — MANDATE issued by main-agent@llm-externalizer-plugin (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+- 2026-11-27T08:28:32+0100 — column → dev by main-agent@llm-externalizer-plugin. llama-server repaired (brew llama.cpp 1.0.0); calibration started
 
 ## Notes
 
 2026-11-26T19:56:47+0100 USER decision (verbatim answer): "You repair it" for the broken Homebrew llama-server (dyld: Library not loaded /opt/homebrew/opt/ggml/lib/libggml.0.dylib). Calibration waits for that repair.
+2026-11-27T08:28:31+0100 main agent: llama-server works again (Homebrew llama.cpp 1.0.0, build 12359, after the brew reinstall of 2026-11-26/27). All six model files are in the Hugging Face cache, no download needed. Queued AtomicChat/LFM3-1.7B-Uncensored-GGUF:AD-Q6_K with llm-ext 14.7.16 models calibrate; runner pid 13700 started, its load waiting for the governor (RAM 75 percent used, limit 80 percent). Queue also holds mlx-community Nanbeige4.2-3B-OptiQ-4bit and Qwen3.5-4B-MLX-4bit from earlier runs. The LFM3 MLX record of 2026-11-14 (fill 0, unfit for every kind, quality-limited) is not yet re-examined.
