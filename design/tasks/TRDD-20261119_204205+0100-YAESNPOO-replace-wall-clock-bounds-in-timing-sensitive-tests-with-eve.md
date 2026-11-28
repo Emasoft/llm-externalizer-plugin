@@ -4,7 +4,7 @@ title: Replace wall-clock bounds in timing-sensitive tests with event waits or a
 column: todo
 status: tasked
 created: 2026-11-19T20:42:05+0100
-updated: 2026-11-19T20:42:11+0100
+updated: 2026-11-28T20:34:58+0100
 current-owner: main-agent@llm-externalizer-plugin
 created-by: main-agent@llm-externalizer-plugin
 task-type: bugfix
@@ -88,3 +88,5 @@ Each H row asserts through an event (a recorded count, a done callback, a reject
 ## Approval log
 
 - 2026-11-19T20:42:05+0100 — MANDATE issued by main-agent@llm-externalizer-plugin (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+2026-11-28T20:27:03+0100 main agent: 4 of the 8 THIN-H rows done on branch dev/work-20261128, merged in bd490e01: abort.test.ts (SIGINT from onDone through setImmediate), governor-direct.test.ts (aborted wait rejects before the next macrotask), foreground-repair.test.ts (same check against the 500 ms poll), provider-state-render.test.ts (window 1500 to 2200 ms, still a wall-clock bound). Commits 25d93ebb and c11a22a1. One run each: abort 12/12 alone, governor-direct 42/42 alone, foreground-repair 19/19 alone, three unit files 45/45 together. Correction: the 25d93ebb message says the three unit files ran 45/45 together; that run was abort, foreground-repair and provider-state-render. Open: governor-burn stop test, governor-direct 267, fan-out 315, profile-chain-402 961, and the M and L rows. Follow-up found: free-rotation-typed-causes.test.ts:117 is flagged by UBS as a critical hardcoded secret although it carries a # ubs:ignore marker inside a template string, so the pre-commit gate will refuse the next commit that stages that file; foreground-repair.test.ts was fixed by moving the key into a JS constant with a // ubs:ignore comment (c11a22a1).
+2026-11-28T20:34:55+0100 main agent: the merged test edits (bd490e01) have had single-file runs only; no full-suite run includes them yet, so the next pre-push full suite is their first. The card stays open until that run passes and the remaining rows are done.
