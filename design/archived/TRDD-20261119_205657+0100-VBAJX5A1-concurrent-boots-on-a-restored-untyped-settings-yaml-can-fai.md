@@ -1,10 +1,10 @@
 ---
 trdd-id: VBAJX5A1
 title: Concurrent boots on a restored untyped settings yaml can fail the load once with E81g
-column: complete
-status: tasked
+column: published
+status: archived
 created: 2026-11-19T20:56:57+0100
-updated: 2026-11-19T22:42:34+0100
+updated: 2026-11-28T07:37:08+0100
 current-owner: main-agent@llm-externalizer-plugin
 created-by: main-agent@llm-externalizer-plugin
 task-type: bugfix
@@ -54,6 +54,7 @@ A test drives the boot logic with an applied record, an untyped loaded copy and 
 
 - 2026-11-19T20:56:57+0100 — MANDATE issued by main-agent@llm-externalizer-plugin (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
 - 2026-11-19T22:42:34+0100 — column → complete by main-agent@llm-externalizer-plugin. fixed in 335e384e, window (b) decided with no code change, comment corrected in 3a7ac8b3; ships in the next release
+- 2026-11-28T07:37:08+0100 — PUBLISHED by main-agent@llm-externalizer-plugin. Shipped in v14.7.16 (release published 2026-11-27T04:36:51Z): its implementation commits are ancestors of tag v14.7.16 (git merge-base --is-ancestor, checked 2026-11-28 by the main agent).
 
 ## Notes
 

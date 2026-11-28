@@ -1,10 +1,10 @@
 ---
 trdd-id: AVXXFSRR
 title: ubs hardcoded-secrets rule misses keys inside string literals, so the pre-commit hook needs a second secret scanner
-column: complete
-status: tasked
+column: published
+status: archived
 created: 2026-11-19T21:22:44+0100
-updated: 2026-11-27T06:13:01+0100
+updated: 2026-11-28T07:37:08+0100
 current-owner: main-agent@llm-externalizer-plugin
 created-by: main-agent@llm-externalizer-plugin
 task-type: security
@@ -25,6 +25,7 @@ release-via: publish
 - 2026-11-19T21:22:44+0100 — MANDATE issued by main-agent@llm-externalizer-plugin (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
 - 2026-11-19T21:23:00+0100 — column → todo by main-agent@llm-externalizer-plugin. queued for the next release, main agent ruling
 - 2026-11-27T06:13:01+0100 — column → complete by main-agent@llm-externalizer-plugin. fixed; commits in the card Notes; Windows CI run 45936799735 green on candidate 52e8597a, published as v14.7.16 (2026-11-27)
+- 2026-11-28T07:37:08+0100 — PUBLISHED by main-agent@llm-externalizer-plugin. Shipped in v14.7.16 (release published 2026-11-27T04:36:51Z): its implementation commits are ancestors of tag v14.7.16 (git merge-base --is-ancestor, checked 2026-11-28 by the main agent).
 
 ## Problem
 

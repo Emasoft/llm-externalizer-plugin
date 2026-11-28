@@ -1,10 +1,10 @@
 ---
 trdd-id: EWU9OAYI
 title: publish.py dry run leaves a rebuilt dist in the tree and says the tree is unchanged
-column: complete
-status: tasked
+column: published
+status: archived
 created: 2026-11-19T13:27:01+0100
-updated: 2026-11-19T22:36:01+0100
+updated: 2026-11-28T07:37:07+0100
 current-owner: main-agent@llm-externalizer-plugin
 created-by: main-agent@llm-externalizer-plugin
 task-type: bugfix
@@ -29,6 +29,7 @@ publish.py validate (step 2, run_checks) runs npm run build, which rewrites the 
 - 2026-11-19T21:22:38+0100 — column → complete by main-agent@llm-externalizer-plugin. fixed in cf77f1c9, ships in the next release
 - 2026-11-19T21:30:22+0100 — column → dev by main-agent@llm-externalizer-plugin. box 2 reopened: the test uses a stand-in for the build, not a real stale dist; the fix itself is in cf77f1c9
 - 2026-11-19T22:36:01+0100 — column → complete by main-agent@llm-externalizer-plugin. box 1 in cf77f1c9, box 2 in 15e53512; ships in the next release
+- 2026-11-28T07:37:07+0100 — PUBLISHED by main-agent@llm-externalizer-plugin. Shipped in v14.7.16 (release published 2026-11-27T04:36:51Z): its implementation commits are ancestors of tag v14.7.16 (git merge-base --is-ancestor, checked 2026-11-28 by the main agent).
 
 ## Notes
 

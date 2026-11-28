@@ -4,7 +4,7 @@ title: Five published releases carry no SBOM, SHA256SUMS or validation report
 column: todo
 status: tasked
 created: 2026-11-20T02:00:32+0100
-updated: 2026-11-28T05:24:17+0100
+updated: 2026-11-28T07:39:57+0100
 current-owner: main-agent@llm-externalizer-plugin
 created-by: main-agent@llm-externalizer-plugin
 task-type: bugfix
@@ -38,3 +38,7 @@ Approval: outward-facing public text; main agent under the USER delegation of 20
 
 - [ ] each of the five release notes names the failed run and the replacing version
 - [ ] gh release view shows the edited notes for all five
+
+## Notes
+
+2026-11-28T07:39:57+0100 main agent: the staged notices are now the vX-notice-v4.md files in the gitignored release-notes-backup folder; they replace v2 (and a faulty v3 with doubled parentheses). The only change: the latest release is written as v14.7.16, published 2026-11-27 (gh release view: publishedAt 2026-11-27T04:36:51Z), not 2026-11-28. Nothing was posted.
