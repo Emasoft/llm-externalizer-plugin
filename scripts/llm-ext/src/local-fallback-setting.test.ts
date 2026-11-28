@@ -33,7 +33,7 @@ import {
 import { isMigrationStepApplied, markMigrationStepApplied } from "./default-profiles-state.js";
 import { regenerateInvalidMarkedSection } from "./dynamic-maintainer.js";
 import { registeredTools } from "./model-qualification/registry.js";
-import { makeNetworkGiveUp, readyLocalTarget, setNetworkGiveUpOverrideS } from "./network-give-up.js";
+import { localTargetCheck, makeNetworkGiveUp, readyLocalTarget, setNetworkGiveUpOverrideS } from "./network-give-up.js";
 import { chatCompletionWithRetry, resetServiceHealthForTests } from "./provider/completion.js";
 import type { RetryClock } from "./provider/http.js";
 import type { BackendConfig, ChatMessage, CompletionDeps } from "./provider/types.js";
@@ -335,6 +335,74 @@ describe("enabled: false gates readyLocalTarget: no ready target, so the window 
       expect(await ctxStore.run(ctx, () => clock.networkGiveUp!.arm(refused(), url))).toBe(expected);
     }
   }, 60_000);
+});
+
+// TRDD-B2GGSMB2: localTargetCheck names each candidate it skips and why (the reasons tryLocalFallback prints once per command).
+// LINUX is injected so the automatic list is local_llama alone on every host (Apple silicon would put locals-mlx first).
+describe("localTargetCheck: one reason per candidate it skips (TRDD-B2GGSMB2)", () => {
+  const check = (s: Settings, f: Fixture, env: NodeJS.ProcessEnv = f.env) => localTargetCheck(s, f.cfgDir, { ...LINUX, env });
+  const llamaOf = (s: Settings): Profile => {
+    const p = s.profiles.local_llama;
+    if (p === undefined) throw new Error("fixture settings lost local_llama");
+    return p;
+  };
+
+  it("a ready target: the target, nothing skipped, and readyLocalTarget returns the same target", () => {
+    const f = fixture(FREE([], LOCAL_LLAMA), [MODEL]);
+    const want = { profile: "local_llama", engine: "llama", model: MODEL };
+    expect(check(loaded(), f)).toEqual({ target: want, skipped: [] });
+    expect(readyLocalTarget(loaded(), f.cfgDir, { ...LINUX, env: f.env })).toEqual(want);
+  });
+
+  it("no calibration record: not calibrated yet", () => {
+    const f = fixture(FREE([], LOCAL_LLAMA), []);
+    expect(check(loaded(), f)).toEqual({ target: undefined, skipped: [`local_llama skipped (model ${MODEL} is not calibrated yet)`] });
+  });
+
+  it("a failed calibration record: the record message", () => {
+    const f = fixture(FREE([], LOCAL_LLAMA), []);
+    writeRecord(f.cfgDir, recordFixture("llama", MODEL, { step: "fit", message: "out of memory" }));
+    const r = check(loaded(), f);
+    expect(r.target).toBeUndefined();
+    expect(r.skipped).toHaveLength(1);
+    expect(r.skipped[0]).toMatch(/^local_llama skipped \(model /);
+    expect(r.skipped[0]).toContain("out of memory");
+  });
+
+  it("the engine binary is not on PATH", () => {
+    const f = fixture(FREE([], LOCAL_LLAMA), [MODEL]);
+    expect(check(loaded(), f, { ...f.env, PATH: tempDir("empty-bin") })).toEqual({ target: undefined, skipped: ["local_llama skipped (llama-server is not on PATH)"] });
+  });
+
+  it("the head model is not on disk", () => {
+    const f = fixture(FREE([], LOCAL_LLAMA), [MODEL]);
+    expect(check(loaded(), f, { ...f.env, LLAMA_CACHE: tempDir("empty-cache") })).toEqual({ target: undefined, skipped: [`local_llama skipped (model ${MODEL} is not on disk)`] });
+  });
+
+  it("a locals-local candidate on a machine that cannot run Locals", () => {
+    const f = fixture(FREE([], LOCAL_LLAMA), [MLX]);
+    const s = loaded();
+    const asLocals: Settings = { ...s, profiles: { ...s.profiles, local_llama: { ...llamaOf(s), api: "locals-local", model: MLX } } };
+    expect(check(asLocals, f)).toEqual({ target: undefined, skipped: ["local_llama skipped (Locals runs only on macOS on Apple silicon)"] });
+  });
+
+  it("a pin that is not ready: only the pin is named", () => {
+    const f = fixture(FREE(["fallback_to_local:", "  profile: my_llama"]), [MODEL]);
+    expect(check(loaded(), f)).toEqual({ target: undefined, skipped: [`my_llama skipped (model ${MODEL2} is not calibrated yet)`] });
+  });
+
+  it("no entry: no local profile configured, a profile without server managed, an api that is not a local engine, enabled false", () => {
+    const none = fixture(FREE([], []), []);
+    expect(check(loaded(), none)).toEqual({ target: undefined, skipped: [] });
+    const unmanaged = fixture(FREE([], LOCAL_LLAMA.filter((l) => l !== "    server: managed")), []);
+    expect(check(loaded(), unmanaged)).toEqual({ target: undefined, skipped: [] });
+    const remoteApi = fixture(FREE([], LOCAL_LLAMA), []);
+    const s = loaded();
+    const notLocal: Settings = { ...s, profiles: { ...s.profiles, local_llama: { ...llamaOf(s), api: "openrouter-remote" } } };
+    expect(check(notLocal, remoteApi)).toEqual({ target: undefined, skipped: [] });
+    const off = fixture(FREE(["fallback_to_local:", "  enabled: false"], LOCAL_LLAMA), []);
+    expect(check(loaded(), off)).toEqual({ target: undefined, skipped: [] });
+  });
 });
 
 describe("enabled: false at dispatch (free profile, a real closed port): the original remote error, no local send", () => {

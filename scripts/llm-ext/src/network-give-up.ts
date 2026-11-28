@@ -239,10 +239,32 @@ function localsModelOnDisk(model: string, env: NodeJS.ProcessEnv): boolean {
  * WHY gated here and not in the callers: the window and the fallback both ask this function, so one gate covers both.
  */
 export function readyLocalTarget(settings: Settings, configDir: string, o: ReadyNowEnv = {}): ReadyLocalTarget | undefined {
+  // TRDD-B2GGSMB2: the walk lives in localTargetCheck. This entry point stays silent and keeps its shape for the give-up window
+  // (makeNetworkGiveUp) and newNetworkGiveUp (index.ts), which read only the target.
+  return localTargetCheck(settings, configDir, o).target;
+}
+
+/** What localTargetCheck found: the first ready target, and one "<profile> skipped (<reason>)" entry per candidate it reports as skipped. */
+export interface LocalTargetCheck {
+  target: ReadyLocalTarget | undefined;
+  skipped: string[];
+}
+
+/**
+ * The readiness walk of readyLocalTarget (same candidates, same order, same checks, same throws), plus the reason for each
+ * candidate the user set up for llm-ext to start that is not ready (TRDD-B2GGSMB2): tryLocalFallback prints these once per
+ * command instead of failing silently. Reported: Locals on a machine that cannot run it, the engine binary not on PATH, the head
+ * model not on disk, no calibration record, a failed calibration record (its own message).
+ * WHY some candidates give no entry: an absent profile is no target the user has; a non-map entry is already reported by the
+ * settings load; a profile without `server: managed` or with a non-local api is one llm-ext never starts, so it is no fallback
+ * candidate by design; `enabled: false` is the user switching the fallback off, so nothing is skipped.
+ */
+export function localTargetCheck(settings: Settings, configDir: string, o: ReadyNowEnv = {}): LocalTargetCheck {
   const env = o.env ?? process.env;
   // TRDD-M4KERGEF F8: validation judges the pin on the same platform as the readiness check below, so a locals-local pin on a platform Locals cannot run on fails fast instead of silently never running.
   const setting = fallbackToLocalSetting(settings, o.platform, o.arch);
-  if (!setting.enabled) return undefined;
+  const skipped: string[] = [];
+  if (!setting.enabled) return { target: undefined, skipped };
   const locals = localsPlatformSupported(o.platform, o.arch);
   const names = setting.profile !== undefined ? [setting.profile] : [...(locals ? ["locals-mlx"] : []), "local_llama"];
   for (const name of names) {
@@ -251,17 +273,38 @@ export function readyLocalTarget(settings: Settings, configDir: string, o: Ready
     if (profile === undefined || nonMapProfileError(name, profile) !== undefined || profile.server !== "managed") continue;
     const engine = localEngineOf(profile.api);
     if (engine === null) continue;
+    const skip = (reason: string): void => {
+      skipped.push(`${name} skipped (${reason})`);
+    };
     // TRDD-M4KERGEF: the platform gate is per ENGINE, so a pinned Locals profile is not tried where Locals cannot run; for the
     // automatic list it is the same gate as before (locals-mlx is the only locals-local candidate there).
-    if (engine === "locals" && !locals) continue;
+    if (engine === "locals" && !locals) {
+      skip("Locals runs only on macOS on Apple silicon");
+      continue;
+    }
     const model = profile.model;
     const binary = engine === "llama" ? "llama-server" : "locals";
-    if (!onPath(binary, env)) continue;
-    if (!(engine === "llama" ? llamaModelOnDisk(model, env) : localsModelOnDisk(model, env))) continue;
-    if (readRecordStatus(configDir, engine, model).state !== "ok") continue;
-    return { profile: name, engine, model };
+    if (!onPath(binary, env)) {
+      skip(`${binary} is not on PATH`);
+      continue;
+    }
+    if (!(engine === "llama" ? llamaModelOnDisk(model, env) : localsModelOnDisk(model, env))) {
+      skip(`model ${model} is not on disk`);
+      continue;
+    }
+    const record = readRecordStatus(configDir, engine, model);
+    if (record.state === "missing") {
+      skip(`model ${model} is not calibrated yet`);
+      continue;
+    }
+    if (record.state === "failed") {
+      // The record message already names the model and the commands that show and redo the calibration.
+      skip(record.message.split("\n")[0].slice(0, 300));
+      continue;
+    }
+    return { target: { profile: name, engine, model }, skipped };
   }
-  return undefined;
+  return { target: undefined, skipped };
 }
 
 /** makeNetworkGiveUp options: the readiness environment plus an optional extra readiness check the caller owns. */
