@@ -4,7 +4,7 @@ title: classify requirements returns vague imperatives with nothing checkable as
 column: todo
 status: tasked
 created: 2026-11-28T21:42:51+0100
-updated: 2026-11-28T21:47:36+0100
+updated: 2026-11-28T21:58:05+0100
 current-owner: main-agent@llm-externalizer-plugin
 created-by: main-agent@llm-externalizer-plugin
 task-type: bugfix
@@ -31,3 +31,5 @@ Found by TRDD-NHOPHWGA (measurements M1, M2 and M3 of 2026-11-28; results on tha
 2026-11-28T21:47:29+0100 main agent: P2: Constraint 2: the class descriptions in scripts/llm-ext/src/classifiers/catalog/requirements.ts are the round-3 pre-registered wording of TRDD-S5KOOT2S, whose held-out F1 0.961 was measured with exactly that text. Any rewording or new question text must re-run that scoring gate on its held-out set plus the 20-item vague set, with and without --context, pre-registered before any call.
 2026-11-28T21:47:32+0100 main agent: P3: Directions to measure, none decided: qualify or drop the make it Y example in the requirement description; add a clause for a vague wish with nothing checkable to the opinion or other class; state that a requirement must name something checkable in the product; or a guard wording under which the context informs the reading of the input without being judged. v07 is returned 10 of 10 under every build measured; its gold label not_requirement is a labelling judgment kept by TRDD-NHOPHWGA and open for USER review.
 2026-11-28T21:47:35+0100 main agent: P4: Measurement scope: the TRDD-NHOPHWGA counts were taken on 53e41288 (R1) and older builds, not on the current HEAD or the shipped 14.7.17. The first step of this card is a baseline of the current HEAD on the same cells, with and without --context, pre-registered before any call.
+2026-11-28T21:58:03+0100 main agent: P5: Baseline decision, replacing the HEAD baseline of P4: between 53e41288 (the M1 build) and HEAD 744f746f the classifier source changes outside tests only in catalog/rule-check.ts (4feffcfc, a different command) and l2/inputs.ts (c396ffb4, a Windows glob fix); requirements.ts, label.ts, shared.ts and run-decision.ts are unchanged (git diff --stat). The requirements request is therefore unchanged, and the M1 counts of TRDD-NHOPHWGA stand as the baseline of the current question; no new baseline run is made.
+2026-11-28T21:58:04+0100 main agent: P6: Open for USER review: the gold label of v07 (make it a bit more professional), kept not_requirement by TRDD-NHOPHWGA as a labelling judgment. TRDD-NHOPHWGA is archived and frozen, so a changed v07 label is recorded here.
