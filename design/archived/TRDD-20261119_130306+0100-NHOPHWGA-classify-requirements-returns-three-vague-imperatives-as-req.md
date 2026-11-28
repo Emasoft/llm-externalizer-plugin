@@ -1,10 +1,10 @@
 ---
 trdd-id: NHOPHWGA
 title: classify requirements returns three vague imperatives as requirements at 8 to 10 of 10 under context
-column: dev
-status: tasked
+column: complete
+status: archived
 created: 2026-11-19T13:03:06+0100
-updated: 2026-11-28T21:37:09+0100
+updated: 2026-11-28T21:50:49+0100
 current-owner: main-agent@llm-externalizer-plugin
 created-by: main-agent@llm-externalizer-plugin
 task-type: spike
@@ -25,6 +25,8 @@ In requirements check 1 of TRDD-WYY3SPDX (2026-11-19, report reports/wyy3spdx/20
 
 - 2026-11-19T13:03:06+0100 — MANDATE issued by main-agent@llm-externalizer-plugin (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
 - 2026-11-28T05:20:34+0100 — column → dev by main-agent@llm-externalizer-plugin. M1 pre-registered; the run starts next
+- 2026-11-28T21:47:45+0100 — column → ai_review by main-agent@llm-externalizer-plugin. spike answered, fix opened as TRDD-QSXATKQY
+- 2026-11-28T21:50:49+0100 — COMPLETE by main-agent@llm-externalizer-plugin. spike answered (AC1 to AC3), fix opened as TRDD-QSXATKQY.
 
 ## Plan
 
@@ -61,3 +63,11 @@ In requirements check 1 of TRDD-WYY3SPDX (2026-11-19, report reports/wyy3spdx/20
 2026-11-28T21:36:52+0100 main agent: R1: M3 result (run 2026-11-28T20:27:38Z to 20:34:22Z, pinned hashes re-checked with shasum -c before and after the run, analyzer output reports_dev/nhophwga/m3/result.md, a rerun byte-identical): 100 of 100 calls ok at the first attempt, 0 missing, one model typesafe/jev-1.14-20261014. V1 (E1, e6c31136) 30 of 40, V0 (E0, 26c24ecc) 11 of 40, difference 19; P1 10 of 10, P0 10 of 10. Cells E0 to E1: v02-emb 0 to 10, v07-emb 10 to 10, v09-emb 1 to 9, v10-emb 0 to 1 (mean P(requirement) 0.547 to 0.797, 0.818 to 0.915, 0.615 to 0.766, 0.465 to 0.633). Verdict by the pre-registered rules: (a) e6c31136 RAISES THE RATE (the analyzer prints BUILD MATTERS). Input tokens of v02 embedded: E0 793, E1 808, as the dropped fingerprint step expected.
 2026-11-28T21:37:01+0100 main agent: R2: M3 order of writing: the scope correction and the reversed-effect rule (the two lines stamped 21:31:59 and 21:32:09) were written after the M3 run had started its counted calls at 21:27:38 local and before any M3 result was read; the reversed rule did not apply.
 2026-11-28T21:37:07+0100 main agent: R3: M3 reading: E0 (26c24ecc) gives the same counts as B0 in M2 (v02 0, v07 10, v09 1, v10 0, 11 of 40), so the low 2026-11-04 rates are those of the code before e6c31136, and e6c31136 alone raises v02 and v09 to the rate of R0 and R1. v10 stays low in this run (1 of 10 under E1, 7 of 10 under B1 in M2, 4 of 10 under C1 in M1), so it sits near the gate. v07 is returned 10 of 10 under every build and condition measured, so no build change explains it.
+2026-11-28T21:47:38+0100 main agent: C1: Decision on v07, a labelling judgment and not derived from the data: keep the gold label not_requirement, because make it a bit more professional names nothing checkable in the product, like v02 and v09. Returned 10 of 10 under every build fits a wrong gold label as well as a model error, so the data cannot decide it; it is open for USER review and is carried to TRDD-QSXATKQY.
+2026-11-28T21:47:42+0100 main agent: C2: Result of this spike: what raises P(requirement) on these items under --context is e6c31136 (M3, verdict a); without context 53e41288 returns them at a high rate as well (M1, condition C0), so the requirement question needs a change, opened as TRDD-QSXATKQY. That the wording before e6c31136 let the context lower the rate is inferred from one uncounted probe pair; TRDD-QSXATKQY measures the current code with and without context. Spike done.
+
+## Acceptance checklist
+
+- [x] AC1: what raises P(requirement) on these items was found by one-variable measurements, each pre-registered on this card before its counted calls: M1 (with and without --context, verdict b), M2 (the 2026-11-04 build against 53e41288, verdict a), M3 (e6c31136 against its parent, verdict a); results and pins in the Plan lines.
+- [x] AC2: the gold label of v07 is decided: kept not_requirement as a labelling judgment (Plan line C1), open for USER review.
+- [x] AC3: a card is opened for the change of the requirement question: TRDD-QSXATKQY.
