@@ -1,10 +1,10 @@
 ---
 trdd-id: B2GGSMB2
 title: Print one note when a local fallback target is skipped as not ready
-column: backburner
+column: dev
 status: tasked
 created: 2026-11-18T16:41:58+0100
-updated: 2026-11-18T16:41:58+0100
+updated: 2026-11-28T06:57:19+0100
 current-owner: main-agent@llm-externalizer-plugin
 created-by: main-agent@llm-externalizer-plugin
 task-type: feature
@@ -26,3 +26,20 @@ When a ready-check skips a local fallback target, print one stderr line naming t
 ## Approval log
 
 - 2026-11-18T16:41:58+0100 — MANDATE issued by main-agent@llm-externalizer-plugin (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+- 2026-11-28T06:55:26+0100 — column → dev by main-agent@llm-externalizer-plugin. Work starts: design settled after the round 2 review, commit 1 dispatched
+
+## Design 2026-11-28
+
+- Where: tryLocalFallback in index.ts prints the note, once per command (keyed by the command usage context), in two cases: a fallback trigger holds and no candidate is ready, or the ready target has no calibrated input budget for the running tool (LocalFallbackNotReady).
+- Text: [llm-externalizer] no local fallback for this failure: DETAIL. The original error is thrown. DETAIL lists each skipped candidate as NAME skipped (REASON), joined by semicolons, or the not-ready message.
+- Reported reasons: Locals runs only on macOS on Apple silicon; BINARY is not on PATH; model ID is not on disk; model ID is not calibrated yet; the message of a failed calibration record.
+- No entry and no note: a candidate that is not configured, a non-map entry (the settings load reports it), a profile without server managed or with a non-local api (llm-ext never starts those), and fallback_to_local enabled false.
+- Known limit: a dead network with no ready target prints no note. The network trigger needs the give-up window, and the window arms only when a target is ready, so users with no ready local profile get no network probe. Covered triggers: refused key 401 or 403, credit at zero on paid, confirmed outage.
+- Commit 1: localTargetCheck in network-give-up.ts, readyLocalTarget returns its target, unit tests in local-fallback-setting.test.ts. Commit 2: the note in index.ts, tests in local-fallback-not-ready.test.ts, the docs line in models-and-settings.md.
+- Existing assertions that stay unchanged (no trigger, or a ready target, on those paths): local-fallback-dispatch.test.ts lines 136, 176, 208, 236, 267, 311 and local-fallback-setting.test.ts lines 358, 455. Only local-fallback-not-ready.test.ts line 149 changes, for its withLocal run.
+
+## Acceptance
+
+- [ ] localTargetCheck reports one reason per reported skip, and readyLocalTarget gives its callers the same target as before (unit tests in local-fallback-setting.test.ts).
+- [ ] A credit failure on paid with a configured but unready local profile prints exactly one note per command naming the profile and the reason, and the original error is thrown (local-fallback-not-ready.test.ts).
+- [ ] The skipped-target note and the not-ready note share one latch per command, and a new command prints its own note (local-fallback-not-ready.test.ts).
