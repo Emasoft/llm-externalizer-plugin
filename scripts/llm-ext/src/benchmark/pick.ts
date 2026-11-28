@@ -26,6 +26,7 @@ import { join } from "node:path";
 import { stringify as yamlStringify, parseDocument, Scalar, isMap as yamlIsMap, isScalar as yamlIsScalar, YAMLMap } from "yaml";
 
 import { registeredTools } from "../model-qualification/registry.js";
+import { renameReplacing } from "../governor/state.js";
 // S5 (fix-queue review): only for the "could not persist the migration
 // stamp" notice's path text below — migrateProfileSections still receives
 // readStamp/writeStamp via opts, so this does not create a new coupling to
@@ -332,7 +333,23 @@ function writeSettingsAtomic(settingsPath: string, handle: SettingsHandle): void
   writeFileSync(tmp, newRaw, { encoding: "utf-8", mode });
   // writeFileSync's mode is filtered by the umask; set it exactly.
   chmodSync(tmp, mode);
-  renameSyncCb(tmp, target);
+  // WHY (TRDD-Y7G1ZRBG): on Windows a rename over a settings.yaml that another process is reading fails with EPERM or
+  // EBUSY; renameReplacing retries those codes on win32 only, as the governor state file does (TRDD-2VZ3JGDH). The
+  // window is 2 s, not the governor 500 ms: a reader that keeps the file open most of the time (antivirus scanning
+  // on open, a busy CLI) can outlast 500 ms, and a settings write is rare and already waits up to 30 s for its lock.
+  // If the rename still fails, the tmp copy, which can hold API keys, is removed first; a failed removal must not
+  // hide the rename error, so it is ignored and the rename error propagates.
+  const renameRetryMs = 2_000;
+  try {
+    renameReplacing(tmp, target, renameSyncCb, process.platform, renameRetryMs);
+  } catch (err) {
+    try {
+      rmSync(tmp, { force: true });
+    } catch {
+      /* ignored on purpose: the rename error below is the one to report */
+    }
+    throw err;
+  }
 }
 
 /**

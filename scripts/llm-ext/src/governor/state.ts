@@ -286,14 +286,15 @@ function dropLock(dir: string): void {
 const RENAME_RETRY_CODES: ReadonlySet<string> = new Set(["EPERM", "EACCES", "EBUSY"]);
 export const RENAME_RETRY_MS = 500;
 
-/** renameSync, retried on win32 while another process holds the target open; every other failure throws at once. */
+/** renameSync, retried on win32 for up to windowMs while the target is held open; any other failure throws at once. */
 export function renameReplacing(
   from: string,
   to: string,
   rename: (from: string, to: string) => void = renameSync,
   platform: NodeJS.Platform = process.platform,
+  windowMs: number = RENAME_RETRY_MS,
 ): void {
-  const deadline = Date.now() + RENAME_RETRY_MS;
+  const deadline = Date.now() + windowMs;
   for (let waitMs = 2; ; waitMs = Math.min(waitMs * 2, 50)) {
     try {
       rename(from, to);
