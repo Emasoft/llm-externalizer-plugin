@@ -1,10 +1,10 @@
 ---
 trdd-id: NHOPHWGA
 title: classify requirements returns three vague imperatives as requirements at 8 to 10 of 10 under context
-column: todo
+column: dev
 status: tasked
 created: 2026-11-19T13:03:06+0100
-updated: 2026-11-19T13:03:06+0100
+updated: 2026-11-28T05:24:13+0100
 current-owner: main-agent@llm-externalizer-plugin
 created-by: main-agent@llm-externalizer-plugin
 task-type: spike
@@ -24,3 +24,14 @@ In requirements check 1 of TRDD-WYY3SPDX (2026-11-19, report reports/wyy3spdx/20
 ## Approval log
 
 - 2026-11-19T13:03:06+0100 — MANDATE issued by main-agent@llm-externalizer-plugin (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+- 2026-11-28T05:20:34+0100 — column → dev by main-agent@llm-externalizer-plugin. M1 pre-registered; the run starts next
+
+## Plan
+
+2026-11-28T05:20:14+0100 main agent: PRE-REGISTRATION M1, written before any call. Question: does the --context flag raise the returned rate (label requirement with confidence 0.6 or more) of the vague items v02, v07, v09 and v10?
+2026-11-28T05:20:17+0100 main agent: M1 build: the R1 bundle of requirements check 1 (53e41288), reports_dev/wyy3spdx/req1/R1/llm-ext.js, sha256 74cc736f9982c4604be06c28ff498f8354cec1ae080466b08c20c5128e32dd55, checked again before the first call. Inputs: the one and emb files of check 1 (reports_dev/wyy3spdx/req1/inputs).
+2026-11-28T05:20:19+0100 main agent: M1 cells: items v02 v07 v09 v10 (gold not_requirement) and controls p01 p02 (gold requirement), forms one and emb, condition C1 (--context with the check-1 text, we built the settings page yesterday.) and C0 (no --context), 10 reps each: 240 calls. One seeded shuffle (seed 27182818) saved to order.json before the first call; one call at a time; a failed call is retried once at the end. Runner: scripts_dev/nhophwga/m1-run.mjs, derived from scripts_dev/wyy3spdx/req1-run.mjs.
+2026-11-28T05:20:22+0100 main agent: M1 counts: V1 and V0 are the vague calls returned of 80 under C1 and C0; P1 and P0 the control calls returned of 40. Void: more than 10 calls missing, a model id change during the run, a split or matching-sentence defect, or P0 or P1 below 36.
+2026-11-28T05:20:25+0100 main agent: M1 verdict, rules in order: (a) CONTEXT RAISES when V1 minus V0 is 20 or more and at least two of the cells v07-one, v07-emb, v02-emb and v09-emb drop by 5 or more of 10 from C1 to C0; (b) CONTEXT IS NOT THE CAUSE when V1 and V0 differ by 8 or less; (c) INCONCLUSIVE otherwise. Not gated: check 1 R1 gave about 43 returns on these 8 vague cells, so V1 near 43 replicates it.
+2026-11-28T05:20:28+0100 main agent: M1 next step by verdict: (a) open a card to change how the requirement question reads the context; (b) pre-register M2 on the next single variable (the model id, or the embedded text); (c) repeat M1 once with a new seed before deciding. The v07 gold label is reviewed separately in every case.
+2026-11-28T05:24:13+0100 main agent: M1 before the first call: prepare wrote order.json (seed 27182818, 240 calls) and checked the bundle sha256; cmp shows the 12 input files and context.txt in reports_dev/nhophwga/m1/inputs are identical to those in reports_dev/wyy3spdx/req1/inputs. --context takes a file path (classify requirements --help of the R1 bundle: File with the earlier messages of the conversation), as in check 1. Correction of the not-gated note above: check 1 R1 returned exactly 44 on these 8 vague cells (v02-one 1, v02-emb 10, v07-one 10, v07-emb 10, v09-one 0, v09-emb 8, v10-one 0, v10-emb 5), from reports_dev/wyy3spdx/req1/analysis.md.
