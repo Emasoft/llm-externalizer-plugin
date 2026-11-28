@@ -230738,9 +230738,51 @@ var init_validated = __esm({
   }
 });
 
-// src/benchmark/pick.ts
-import { readFileSync as readFileSync24, writeFileSync as writeFileSync13, renameSync as renameSyncCb, existsSync as existsSync22, mkdirSync as mkdirSync14, rmSync as rmSync3, statSync as statSync14, chmodSync as chmodSync3, readdirSync as readdirSync9, realpathSync as realpathSync4 } from "node:fs";
+// src/governor/metrics.ts
+import { cpus } from "node:os";
+var init_metrics = __esm({
+  "src/governor/metrics.ts"() {
+    "use strict";
+    init_ram();
+  }
+});
+
+// src/governor/state.ts
+import { execFile as execFile4, execFileSync as execFileSync3 } from "node:child_process";
+import { lstatSync as lstatSync2, mkdirSync as mkdirSync14, readFileSync as readFileSync24, renameSync as renameSync12, rmdirSync as rmdirSync4, statSync as statSync14, writeFileSync as writeFileSync13 } from "node:fs";
+import { tmpdir as tmpdir3, userInfo as userInfo2 } from "node:os";
 import { join as join24 } from "node:path";
+function errnoOf(err) {
+  return err.code;
+}
+function renameReplacing(from, to, rename = renameSync12, platform3 = process.platform, windowMs = RENAME_RETRY_MS) {
+  const deadline = Date.now() + windowMs;
+  for (let waitMs = 2; ; waitMs = Math.min(waitMs * 2, 50)) {
+    try {
+      rename(from, to);
+      return;
+    } catch (err) {
+      const code = errnoOf(err);
+      if (platform3 !== "win32" || code === void 0 || !RENAME_RETRY_CODES.has(code) || Date.now() + waitMs > deadline) throw err;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, waitMs);
+    }
+  }
+}
+var PS_ENV, RENAME_RETRY_CODES, RENAME_RETRY_MS;
+var init_state = __esm({
+  "src/governor/state.ts"() {
+    "use strict";
+    init_local_llama_server();
+    init_metrics();
+    PS_ENV = { ...process.env, LC_ALL: "C", TZ: "UTC" };
+    RENAME_RETRY_CODES = /* @__PURE__ */ new Set(["EPERM", "EACCES", "EBUSY"]);
+    RENAME_RETRY_MS = 500;
+  }
+});
+
+// src/benchmark/pick.ts
+import { readFileSync as readFileSync25, writeFileSync as writeFileSync14, renameSync as renameSyncCb, existsSync as existsSync22, mkdirSync as mkdirSync15, rmSync as rmSync3, statSync as statSync15, chmodSync as chmodSync3, readdirSync as readdirSync9, realpathSync as realpathSync4 } from "node:fs";
+import { join as join25 } from "node:path";
 function pickTopN(results, opts = DEFAULT_PICK_OPTIONS) {
   const survivors = [];
   for (const r of results) {
@@ -230781,7 +230823,7 @@ function loadCachedReport(path) {
       `No cached benchmark results at ${path}. Run \`llm-ext-benchmark\` first (without --from-cache).`
     );
   }
-  const raw = readFileSync24(path, "utf-8");
+  const raw = readFileSync25(path, "utf-8");
   let parsed;
   try {
     parsed = JSON.parse(raw);
@@ -230810,7 +230852,7 @@ function loadSettingsRoot(settingsPath) {
   if (!existsSync22(settingsPath)) {
     throw new Error(`settings.yaml not found at ${settingsPath}`);
   }
-  const raw = readFileSync24(settingsPath, "utf-8");
+  const raw = readFileSync25(settingsPath, "utf-8");
   const doc = (0, import_yaml2.parseDocument)(raw);
   if (doc.errors.length > 0) {
     throw new Error(`settings.yaml at ${settingsPath} is not valid YAML: ${doc.errors[0].message}`, {
@@ -230845,16 +230887,25 @@ function writeSettingsAtomic(settingsPath, handle) {
   let mode = 384;
   let crlf = false;
   try {
-    mode = statSync14(target).mode & 511;
-    crlf = readFileSync24(target, "utf-8").includes("\r\n");
+    mode = statSync15(target).mode & 511;
+    crlf = readFileSync25(target, "utf-8").includes("\r\n");
   } catch {
   }
   let newRaw = handle.doc.toString({ lineWidth: 0, flowCollectionPadding: false });
   if (crlf) newRaw = newRaw.replace(/\r?\n/g, "\r\n");
   const tmp = target + ".tmp." + process.pid;
-  writeFileSync13(tmp, newRaw, { encoding: "utf-8", mode });
+  writeFileSync14(tmp, newRaw, { encoding: "utf-8", mode });
   chmodSync3(tmp, mode);
-  renameSyncCb(tmp, target);
+  const renameRetryMs = 2e3;
+  try {
+    renameReplacing(tmp, target, renameSyncCb, process.platform, renameRetryMs);
+  } catch (err) {
+    try {
+      rmSync3(tmp, { force: true });
+    } catch {
+    }
+    throw err;
+  }
 }
 function refuseDynamicProfileWrite(writer, profileName) {
   if (!isMarkedProfileName(profileName)) return;
@@ -231033,10 +231084,10 @@ function isPidAlive(pid) {
   }
 }
 function readLockHolder(dir) {
-  const stat = statSync14(dir);
+  const stat = statSync15(dir);
   let pid = null;
   try {
-    const raw = Number(readFileSync24(join24(dir, "pid"), "utf-8").trim());
+    const raw = Number(readFileSync25(join25(dir, "pid"), "utf-8").trim());
     if (Number.isInteger(raw) && raw > 0) pid = raw;
   } catch {
     pid = null;
@@ -231047,7 +231098,7 @@ function acquireSettingsWriteLock(dir) {
   const deadline = Date.now() + SETTINGS_WRITE_LOCK_WAIT_MS;
   for (; ; ) {
     try {
-      mkdirSync14(dir);
+      mkdirSync15(dir);
     } catch {
       let holder;
       try {
@@ -231077,7 +231128,7 @@ function acquireSettingsWriteLock(dir) {
       continue;
     }
     try {
-      writeFileSync13(join24(dir, "pid"), String(process.pid));
+      writeFileSync14(join25(dir, "pid"), String(process.pid));
     } catch (err) {
       try {
         rmSync3(dir, { recursive: true, force: true });
@@ -231089,7 +231140,7 @@ function acquireSettingsWriteLock(dir) {
   }
 }
 function withSettingsWriteLock(fn) {
-  const dir = join24(getConfigDir(), "settings.write.lock");
+  const dir = join25(getConfigDir(), "settings.write.lock");
   acquireSettingsWriteLock(dir);
   try {
     return fn();
@@ -231109,9 +231160,9 @@ function stableStringify(value) {
   return JSON.stringify(value);
 }
 function backupSettingsFile(settingsPath, prefix, name, opts = {}) {
-  const backupsDir = join24(getConfigDir(), "backups");
+  const backupsDir = join25(getConfigDir(), "backups");
   try {
-    mkdirSync14(backupsDir, { recursive: true });
+    mkdirSync15(backupsDir, { recursive: true });
     try {
       chmodSync3(backupsDir, 448);
     } catch {
@@ -231123,18 +231174,18 @@ function backupSettingsFile(settingsPath, prefix, name, opts = {}) {
     const sign = offsetMin >= 0 ? "+" : "-";
     const offAbs = Math.abs(offsetMin);
     const ts3 = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}${sign}${pad(Math.floor(offAbs / 60))}${pad(offAbs % 60)}`;
-    const backupStem = join24(backupsDir, `${prefix}-${name}-${ts3}`);
-    const content = readFileSync24(settingsPath);
+    const backupStem = join25(backupsDir, `${prefix}-${name}-${ts3}`);
+    const content = readFileSync25(settingsPath);
     if (opts.dedupe) {
       const same = readdirSync9(backupsDir).find((f) => {
         if (!f.startsWith(`${prefix}-${name}-`)) return false;
         try {
-          return readFileSync24(join24(backupsDir, f)).equals(content);
+          return readFileSync25(join25(backupsDir, f)).equals(content);
         } catch {
           return false;
         }
       });
-      if (same) return join24(backupsDir, same);
+      if (same) return join25(backupsDir, same);
     }
     return writeBackupExclusive(backupStem, ".yaml", content);
   } catch (err) {
@@ -231217,6 +231268,7 @@ var init_pick = __esm({
     "use strict";
     import_yaml2 = __toESM(require_dist(), 1);
     init_registry();
+    init_state();
     init_default_profiles_state();
     init_config();
     DEFAULT_PICK_OPTIONS = {
@@ -231288,16 +231340,16 @@ var init_pick = __esm({
 });
 
 // src/dynamic-candidates.ts
-import { readFileSync as readFileSync25, writeFileSync as writeFileSync14, renameSync as renameSync12, existsSync as existsSync23, mkdirSync as mkdirSync15 } from "node:fs";
-import { join as join25, dirname as dirname8 } from "node:path";
+import { readFileSync as readFileSync26, writeFileSync as writeFileSync15, renameSync as renameSync13, existsSync as existsSync23, mkdirSync as mkdirSync16 } from "node:fs";
+import { join as join26, dirname as dirname8 } from "node:path";
 function candidateQueuePath() {
-  return join25(getConfigDir(), "dynamic-candidates.json");
+  return join26(getConfigDir(), "dynamic-candidates.json");
 }
 function readCandidates(routesFor) {
   const path = candidateQueuePath();
   if (!existsSync23(path)) return { version: 1, free: [], paid: [], local: [] };
   try {
-    const parsed = JSON.parse(readFileSync25(path, "utf-8"));
+    const parsed = JSON.parse(readFileSync26(path, "utf-8"));
     if (typeof parsed !== "object" || parsed === null || !Array.isArray(parsed.free) || !Array.isArray(parsed.paid)) {
       process.stderr.write(`llm-ext: ${path} has an unexpected shape \u2014 treating the candidate queue as empty.
 `);
@@ -231345,13 +231397,13 @@ function pruneUnroutedFreeCandidates(entries, routesFor) {
 }
 function writeQueueAtomic(queue) {
   const path = candidateQueuePath();
-  mkdirSync15(dirname8(path), { recursive: true });
+  mkdirSync16(dirname8(path), { recursive: true });
   const tmp = `${path}.tmp.${process.pid}`;
-  writeFileSync14(tmp, JSON.stringify(queue, null, 2), "utf-8");
-  renameSync12(tmp, path);
+  writeFileSync15(tmp, JSON.stringify(queue, null, 2), "utf-8");
+  renameSync13(tmp, path);
 }
 function queueLockPath() {
-  return join25(getConfigDir(), "dynamic-candidates.lock");
+  return join26(getConfigDir(), "dynamic-candidates.lock");
 }
 function currentFreeRoutesFor() {
   const freeProfile = loadSettings()?.profiles?.free;
@@ -231394,13 +231446,13 @@ var init_dynamic_candidates = __esm({
 });
 
 // src/benchmark/daily-spend.ts
-import { readFileSync as readFileSync26, writeFileSync as writeFileSync15, renameSync as renameSync13, existsSync as existsSync24, mkdirSync as mkdirSync16 } from "node:fs";
-import { join as join26, dirname as dirname9 } from "node:path";
+import { readFileSync as readFileSync27, writeFileSync as writeFileSync16, renameSync as renameSync14, existsSync as existsSync24, mkdirSync as mkdirSync17 } from "node:fs";
+import { join as join27, dirname as dirname9 } from "node:path";
 function dailySpendPath() {
-  return join26(getConfigDir(), "paid-benchmark-spend.json");
+  return join27(getConfigDir(), "paid-benchmark-spend.json");
 }
 function lockDirPath() {
-  return join26(getConfigDir(), "paid-benchmark-spend.lock");
+  return join27(getConfigDir(), "paid-benchmark-spend.lock");
 }
 function utcDayKey(nowMs) {
   return new Date(nowMs).toISOString().slice(0, 10);
@@ -231409,7 +231461,7 @@ function readLedger() {
   const path = dailySpendPath();
   if (!existsSync24(path)) return { ledger: { version: 1, days: {} }, corrupt: false };
   try {
-    const parsed = JSON.parse(readFileSync26(path, "utf-8"));
+    const parsed = JSON.parse(readFileSync27(path, "utf-8"));
     if (typeof parsed !== "object" || parsed === null || typeof parsed.days !== "object" || parsed.days === null) {
       process.stderr.write(`llm-ext: ${path} has an unexpected shape \u2014 treating the daily paid-benchmark spend as the cap (fail-closed).
 `);
@@ -231453,10 +231505,10 @@ function bookDailySpend(usd, nowMs = Date.now()) {
     const days = pruneOldDays(ledger.days, nowMs);
     days[key] = (days[key] ?? 0) + usd;
     const path = dailySpendPath();
-    mkdirSync16(dirname9(path), { recursive: true });
+    mkdirSync17(dirname9(path), { recursive: true });
     const tmp = `${path}.tmp.${process.pid}`;
-    writeFileSync15(tmp, JSON.stringify({ version: 1, days }, null, 2), "utf-8");
-    renameSync13(tmp, path);
+    writeFileSync16(tmp, JSON.stringify({ version: 1, days }, null, 2), "utf-8");
+    renameSync14(tmp, path);
   });
 }
 var PRUNE_AFTER_DAYS;
@@ -233362,19 +233414,15 @@ import { totalmem as totalmem2 } from "node:os";
 var import_yaml3 = __toESM(require_dist(), 1);
 init_config();
 init_controller();
-import { readFileSync as readFileSync27, statSync as statSync15 } from "node:fs";
+init_metrics();
+import { readFileSync as readFileSync28, statSync as statSync16 } from "node:fs";
 
-// src/governor/metrics.ts
-init_ram();
-import { cpus } from "node:os";
+// src/governor/client.ts
+init_metrics();
+init_state();
 
-// src/governor/state.ts
-init_local_llama_server();
-import { execFile as execFile4, execFileSync as execFileSync3 } from "node:child_process";
-import { lstatSync as lstatSync2, mkdirSync as mkdirSync17, readFileSync as readFileSync28, renameSync as renameSync14, rmdirSync as rmdirSync4, statSync as statSync16, writeFileSync as writeFileSync16 } from "node:fs";
-import { tmpdir as tmpdir3, userInfo as userInfo2 } from "node:os";
-import { join as join27 } from "node:path";
-var PS_ENV = { ...process.env, LC_ALL: "C", TZ: "UTC" };
+// src/governor/direct.ts
+init_state();
 
 // src/calibration/phase-a.ts
 init_local_locals_server();

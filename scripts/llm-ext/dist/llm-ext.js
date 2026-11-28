@@ -238616,8 +238616,8 @@ function dropLock(dir) {
     if (errnoOf(err3) !== "ENOENT") throw dirError(dir, err3.message, err3);
   }
 }
-function renameReplacing(from, to, rename = renameSync15, platform3 = process.platform) {
-  const deadline = Date.now() + RENAME_RETRY_MS;
+function renameReplacing(from, to, rename = renameSync15, platform3 = process.platform, windowMs = RENAME_RETRY_MS) {
+  const deadline = Date.now() + windowMs;
   for (let waitMs = 2; ; waitMs = Math.min(waitMs * 2, 50)) {
     try {
       rename(from, to);
@@ -244090,7 +244090,16 @@ function writeSettingsAtomic(settingsPath, handle) {
   const tmp = target + ".tmp." + process.pid;
   writeFileSync22(tmp, newRaw, { encoding: "utf-8", mode });
   chmodSync4(tmp, mode);
-  renameSyncCb(tmp, target);
+  const renameRetryMs = 2e3;
+  try {
+    renameReplacing(tmp, target, renameSyncCb, process.platform, renameRetryMs);
+  } catch (err3) {
+    try {
+      rmSync4(tmp, { force: true });
+    } catch {
+    }
+    throw err3;
+  }
 }
 function refuseDynamicProfileWrite(writer, profileName) {
   if (!isMarkedProfileName(profileName)) return;
@@ -244929,6 +244938,7 @@ var init_pick = __esm({
     "use strict";
     import_yaml3 = __toESM(require_dist(), 1);
     init_registry();
+    init_state();
     init_default_profiles_state();
     init_config();
     SETTINGS_WRITE_LOCK_STALE_MS = 6e4;
@@ -277618,9 +277628,13 @@ function localsModelOnDisk(model, env) {
   }
 }
 function readyLocalTarget(settings, configDir, o = {}) {
+  return localTargetCheck(settings, configDir, o).target;
+}
+function localTargetCheck(settings, configDir, o = {}) {
   const env = o.env ?? process.env;
   const setting = fallbackToLocalSetting(settings, o.platform, o.arch);
-  if (!setting.enabled) return void 0;
+  const skipped = [];
+  if (!setting.enabled) return { target: void 0, skipped };
   const locals = localsPlatformSupported(o.platform, o.arch);
   const names2 = setting.profile !== void 0 ? [setting.profile] : [...locals ? ["locals-mlx"] : [], "local_llama"];
   for (const name of names2) {
@@ -277628,15 +277642,35 @@ function readyLocalTarget(settings, configDir, o = {}) {
     if (profile === void 0 || nonMapProfileError(name, profile) !== void 0 || profile.server !== "managed") continue;
     const engine = localEngineOf(profile.api);
     if (engine === null) continue;
-    if (engine === "locals" && !locals) continue;
+    const skip = (reason2) => {
+      skipped.push(`${name} skipped (${reason2})`);
+    };
+    if (engine === "locals" && !locals) {
+      skip("Locals runs only on macOS on Apple silicon");
+      continue;
+    }
     const model = profile.model;
     const binary = engine === "llama" ? "llama-server" : "locals";
-    if (!onPath(binary, env)) continue;
-    if (!(engine === "llama" ? llamaModelOnDisk(model, env) : localsModelOnDisk(model, env))) continue;
-    if (readRecordStatus(configDir, engine, model).state !== "ok") continue;
-    return { profile: name, engine, model };
+    if (!onPath(binary, env)) {
+      skip(`${binary} is not on PATH`);
+      continue;
+    }
+    if (!(engine === "llama" ? llamaModelOnDisk(model, env) : localsModelOnDisk(model, env))) {
+      skip(`model ${model} is not on disk`);
+      continue;
+    }
+    const record2 = readRecordStatus(configDir, engine, model);
+    if (record2.state === "missing") {
+      skip(`model ${model} is not calibrated yet`);
+      continue;
+    }
+    if (record2.state === "failed") {
+      skip(record2.message.split("\n")[0].slice(0, 300));
+      continue;
+    }
+    return { target: { profile: name, engine, model }, skipped };
   }
-  return void 0;
+  return { target: void 0, skipped };
 }
 function remoteFallbackApplies(resolved, profileName) {
   return resolved !== null && !resolved.isLocal && resolved.mode !== "local" && isDynamicProfileName(profileName);
@@ -290132,9 +290166,17 @@ function latchedLocalFallback() {
   const ctx = ctxStore.getStore();
   return ctx === void 0 ? void 0 : localFallbackLatch.get(ctx);
 }
+function noteNoLocalFallback(ctx, detail) {
+  if (detail === "" || noLocalFallbackNoted.has(ctx)) return;
+  noLocalFallbackNoted.add(ctx);
+  process.stderr.write(`[llm-externalizer] no local fallback for this failure: ${detail}. The original error is thrown.
+`);
+}
 function localFallbackTarget(from) {
   const ready = readyLocalTarget(activeSettings, getConfigDir());
-  if (ready === void 0) return void 0;
+  return ready === void 0 ? void 0 : fallbackTargetOf(ready, from);
+}
+function fallbackTargetOf(ready, from) {
   const full = resolveProfile(ready.profile, activeSettings.profiles[ready.profile]);
   const target = { ...full, model: ready.model, secondModel: "", thirdModel: "", freeModels: [], paidModels: [], toolModels: {}, reservedSlots: [] };
   return { from, target, deps: makeProviderDeps(target, makeBackendFromProfile(target), { noHold: true }) };
@@ -290163,14 +290205,24 @@ async function tryLocalFallback(profileName, causes, facts, messages, maxTokens,
   const ctx = ctxStore.getStore();
   if (ctx === void 0) return void 0;
   let found;
+  let skipped = [];
   try {
-    found = latchedLocalFallback() ?? localFallbackTarget(profileName);
+    const latched = latchedLocalFallback();
+    if (latched !== void 0) found = latched;
+    else {
+      const check2 = localTargetCheck(activeSettings, getConfigDir());
+      skipped = check2.skipped;
+      found = check2.target === void 0 ? void 0 : fallbackTargetOf(check2.target, profileName);
+    }
   } catch (targetErr) {
     process.stderr.write(`[llm-externalizer] the local fallback target could not be determined, the original error is thrown: ${failureText(targetErr).split("\n")[0].slice(0, 300)}
 `);
     return void 0;
   }
-  if (found === void 0) return void 0;
+  if (found === void 0) {
+    noteNoLocalFallback(ctx, skipped.join("; "));
+    return void 0;
+  }
   stopIfStopOnErrors(failureOf(causes[causes.length - 1])?.modelId ?? profileName, causes[causes.length - 1]);
   const t = found;
   const latch = () => {
@@ -290183,7 +290235,10 @@ async function tryLocalFallback(profileName, causes, facts, messages, maxTokens,
     latch();
     return answer;
   } catch (localErr) {
-    if (localErr instanceof LocalFallbackNotReady) return void 0;
+    if (localErr instanceof LocalFallbackNotReady) {
+      noteNoLocalFallback(ctx, localErr.message);
+      return void 0;
+    }
     if (localErr instanceof LocalFallbackRefusedError) {
       latch();
       throw localErr;
@@ -292016,7 +292071,7 @@ function writeBootBanner() {
   process.stderr.write(`Session log: ${LOG_FILE}
 `);
 }
-var localSizingMemo, SETTINGS_FILE, settingsValid, settingsError, settingsLoadFailed, activeSettings, activeResolved, profileSelectionSource, DEFAULT_OPENROUTER_RPS, DEFAULT_MAX_IN_FLIGHT_REMOTE, DEFAULT_TEMPERATURE, SOFT_TIMEOUT_MS, FALLBACK_CONTEXT_LENGTH, MODEL_CACHE_TTL_MS, RELOAD_VERSION, currentBackend, inlineRegeneratedThisProcess, openRouterModelCache, openRouterCacheTime, cachedRateLimitConfig, rateLimitCacheTime, session, creditExhausted, forceFreeByMasterSwitch, _activeRequests, _activeRequestsDrained, SESSION_ID, SESSION_START, LOG_DIR, LOG_FILE, STATS_FILE, providerDeps, OUTAGE_PROBE_TIMEOUT_MS, ProviderOutageError, SERVICE_LEVEL_STATUS_RE, NON_TRANSIENT_4XX_RE, RECONCILE_SKIP_TOOLS, scoutingOnlyTools, ServiceAbortError, LocalFallbackRefusedError, LocalFallbackNotReady, localFallbackLatch, LLM_TOOLS_SET, _booted;
+var localSizingMemo, SETTINGS_FILE, settingsValid, settingsError, settingsLoadFailed, activeSettings, activeResolved, profileSelectionSource, DEFAULT_OPENROUTER_RPS, DEFAULT_MAX_IN_FLIGHT_REMOTE, DEFAULT_TEMPERATURE, SOFT_TIMEOUT_MS, FALLBACK_CONTEXT_LENGTH, MODEL_CACHE_TTL_MS, RELOAD_VERSION, currentBackend, inlineRegeneratedThisProcess, openRouterModelCache, openRouterCacheTime, cachedRateLimitConfig, rateLimitCacheTime, session, creditExhausted, forceFreeByMasterSwitch, _activeRequests, _activeRequestsDrained, SESSION_ID, SESSION_START, LOG_DIR, LOG_FILE, STATS_FILE, providerDeps, OUTAGE_PROBE_TIMEOUT_MS, ProviderOutageError, SERVICE_LEVEL_STATUS_RE, NON_TRANSIENT_4XX_RE, RECONCILE_SKIP_TOOLS, scoutingOnlyTools, ServiceAbortError, LocalFallbackRefusedError, LocalFallbackNotReady, localFallbackLatch, noLocalFallbackNoted, LLM_TOOLS_SET, _booted;
 var init_index = __esm({
   "src/index.ts"() {
     "use strict";
@@ -292249,6 +292304,7 @@ Settings file: ${SETTINGS_FILE}`;
       }
     };
     localFallbackLatch = /* @__PURE__ */ new WeakMap();
+    noLocalFallbackNoted = /* @__PURE__ */ new WeakSet();
     LLM_TOOLS_SET = /* @__PURE__ */ new Set([
       "chat",
       "code_task",
@@ -294010,7 +294066,7 @@ function stopNoticeLine(reason2, cancelled, failed2) {
 
 // src/cli/main.ts
 var loadEngine = () => Promise.resolve().then(() => (init_index(), index_exports));
-var VERSION = "14.7.16";
+var VERSION = "14.7.17";
 function toKebab(toolName) {
   return toolName.replace(/_/g, "-");
 }

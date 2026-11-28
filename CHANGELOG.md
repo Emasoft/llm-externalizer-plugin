@@ -1,6 +1,75 @@
 # Changelog
 
 All notable changes to this project will be documented in this file.
+## [14.7.17] - 2026-11-28
+
+### Added
+
+- Feat(fallback): one note per command when no local fallback target can answer (TRDD-B2GGSMB2)
+
+
+### Documentation
+
+- Docs(trdd): archive three cards shipped in v14.7.16, refresh ZB41KG62 STATE (TRDD-ZVS3IMKT)
+
+- Docs(trdd): B2GGSMB2 to testing, boxes ticked, correction recorded (TRDD-B2GGSMB2)
+
+- Docs(trdd): B2GGSMB2 to dev with its design and acceptance boxes (TRDD-B2GGSMB2)
+
+- Docs(trdd): NHOPHWGA rules out the model id as the M2 variable (TRDD-NHOPHWGA)
+
+- Docs(trdd): NHOPHWGA records M1, the --context flag is not the cause (TRDD-NHOPHWGA)
+
+- Docs(trdd): NHOPHWGA pins the sha256 of the M1 scripts before the result (TRDD-NHOPHWGA)
+
+- Docs(trdd): NHOPHWGA pre-registers measurement M1 before any call (TRDD-NHOPHWGA)
+
+- Docs(trdd): close YLTYAQUU and record release and Windows checks on four cards (TRDD-YLTYAQUU)
+
+- Docs(trdd): NL4MGJVA records phase 1 and stays in todo (TRDD-NL4MGJVA)
+
+- Docs(trdd): OZDCW0MF records the memory stall and the 2048 cut; TYHKAKCB D2 not met (TRDD-OZDCW0MF)
+
+- Docs(trdd): OZDCW0MF says what the LFM3 GGUF fit-for-fact reading rests on (TRDD-OZDCW0MF)
+
+- Docs(trdd): OZDCW0MF records the LFM3 GGUF calibration result (TRDD-OZDCW0MF)
+
+- Docs(trdd): OZDCW0MF records 95 trials and no stage change in 4 hours (TRDD-OZDCW0MF)
+
+- Docs(trdd): OZDCW0MF queues the last two GGUFs and records the runner memory skip (TRDD-OZDCW0MF)
+
+- Docs(trdd): OZDCW0MF records runner order, RAM reading gap and issue 21 (TRDD-OZDCW0MF)
+
+- Docs(trdd): OZDCW0MF to dev, LFM3 GGUF calibration queued (TRDD-OZDCW0MF)
+
+- Docs(trdd): B1NW5GN9 note no longer dates the 63 of 64 GB reading to the failing run (TRDD-B1NW5GN9)
+
+- Docs(trdd): close the Windows cards after v14.7.16; add JR5RF5R5 and WYUHJV0C (TRDD-FC2TX9VU)
+
+
+### Fixed
+
+- Fix(settings): retry the settings.yaml rename on Windows, drop the tmp copy on failure (TRDD-Y7G1ZRBG)
+
+
+### Refactored
+
+- Refactor(fallback): localTargetCheck names each skipped local fallback candidate (TRDD-B2GGSMB2)
+
+
+### Testing
+
+- Test(settings): concurrent-rename test ends its writer children on every path (TRDD-Y7G1ZRBG)
+
+- Test(settings): concurrent writers never make loadSettings return null or throw (TRDD-Y7G1ZRBG)
+
+- Test(guard): say the mode check is skipped on Windows (TRDD-NL4MGJVA)
+
+- Test(guard): check the report log mode on POSIX systems only (TRDD-NL4MGJVA)
+
+- Test(guard): report the isolation dirs a test run leaves, with an owner file per set (TRDD-NL4MGJVA)
+
+
 ## [14.7.16] - 2026-11-27
 
 ### Changed
