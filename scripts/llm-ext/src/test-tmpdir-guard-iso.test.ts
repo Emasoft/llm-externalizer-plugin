@@ -90,7 +90,7 @@ describe("reportIsolationLeftovers (TRDD-NL4MGJVA)", () => {
     expect(readFileSync(log, "utf8")).toBe(text);
   });
 
-  // Windows has no POSIX permission bits (Node reports 0o666 or 0o444 there), so the mode is checked elsewhere only.
+  // Windows has no POSIX permission bits (Node reports 0o666 or 0o444 there), so this check is skipped on Windows.
   it.skipIf(process.platform === "win32")("creates the log with mode 0600", () => {
     const log = join(root, "report.log");
     const written: string[] = [];
