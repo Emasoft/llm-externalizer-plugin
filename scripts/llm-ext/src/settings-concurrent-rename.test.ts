@@ -51,7 +51,12 @@ const [settingsPath, gate, readyFile, stopFile, baseText] = process.argv.slice(2
 const base = Number(baseText);
 writeFileSync(readyFile, "ready");
 const sleeper = new Int32Array(new SharedArrayBuffer(4));
-while (!existsSync(gate)) Atomics.wait(sleeper, 0, 0, 2);
+// WHY: a parent that fails or dies before it opens the gate must not leave this child polling forever.
+const gateDeadline = Date.now() + 120_000;
+while (!existsSync(gate)) {
+  if (Date.now() > gateDeadline) process.exit(3);
+  Atomics.wait(sleeper, 0, 0, 2);
+}
 let writes = 0;
 const errors = {};
 for (let i = 0; i < ${WRITES_PER_CHILD} && !existsSync(stopFile); i++) {
@@ -85,6 +90,8 @@ function runChild(script: string, args: string[], env: NodeJS.ProcessEnv): Promi
     let stderr = "";
     child.stdout.on("data", (d) => (stdout += d));
     child.stderr.on("data", (d) => (stderr += d));
+    // WHY: without an error listener a failed spawn throws in the test process; resolve with the error instead.
+    child.on("error", (err) => done({ code: null, stdout, stderr: stderr + String(err) }));
     child.on("close", (code) => done({ code, stdout, stderr }));
   });
 }
@@ -154,20 +161,19 @@ describe("boot re-read of settings.yaml while other processes rewrite it (TRDD-Y
         early.msg ??= `child ${bases[k]} exited with code ${r.code} before it was ready: ${r.stderr}`;
       });
     });
-    const deadline = Date.now() + 60_000;
-    while (!readyFiles.every((f) => existsSync(f))) {
-      if (early.msg) throw new Error(early.msg);
-      if (Date.now() > deadline) throw new Error("writer children never became ready");
-      await new Promise((r) => setTimeout(r, 10));
-    }
-
     const prevCfgDir = process.env.LLM_EXT_CONFIG_DIR;
-    process.env.LLM_EXT_CONFIG_DIR = cfgDir;
     const seen = new Set<number>();
     const thrown: Record<string, number> = {};
     let reads = 0;
     let nulls = 0;
     try {
+      const deadline = Date.now() + 60_000;
+      while (!readyFiles.every((f) => existsSync(f))) {
+        if (early.msg) throw new Error(early.msg);
+        if (Date.now() > deadline) throw new Error("writer children never became ready");
+        await new Promise((r) => setTimeout(r, 10));
+      }
+      process.env.LLM_EXT_CONFIG_DIR = cfgDir;
       writeFileSync(gate, "go");
       const end = Date.now() + READ_WINDOW_MS;
       while (Date.now() < end) {
@@ -186,10 +192,14 @@ describe("boot re-read of settings.yaml while other processes rewrite it (TRDD-Y
           thrown[code] = (thrown[code] ?? 0) + 1;
         }
       }
-      writeFileSync(stopFile, "stop");
     } finally {
+      // WHY: restore the env first, so a failed gate or stop write below cannot leave LLM_EXT_CONFIG_DIR pointing at the
+      // temp dir. Then, on every path (a failed ready wait included), open the gate and raise the stop file, so each
+      // child ends its loop at once and exits instead of outliving the test.
       if (prevCfgDir === undefined) delete process.env.LLM_EXT_CONFIG_DIR;
       else process.env.LLM_EXT_CONFIG_DIR = prevCfgDir;
+      writeFileSync(gate, "go");
+      writeFileSync(stopFile, "stop");
     }
     const results = await Promise.all(children);
 
@@ -204,9 +214,9 @@ describe("boot re-read of settings.yaml while other processes rewrite it (TRDD-Y
       return JSON.parse(r.stdout.trim()) as { writes: number; errors: Record<string, number> };
     });
     for (const [k, rep] of reports.entries()) expect(rep.writes, `child ${bases[k]} wrote nothing`).toBeGreaterThanOrEqual(1);
-    // 4. Writer-side errors are a SEPARATE finding from the boot re-read. The code map names the cause: a plain Error is
-    // the write lock timing out (pick.ts acquireSettingsWriteLock throws after SETTINGS_WRITE_LOCK_WAIT_MS), an EPERM or
-    // EBUSY is the writeSettingsAtomic rename (it has no retry). Either belongs on a new card, not this one.
+    // 4. No writer-side error. writeSettingsAtomic retries its rename on win32 for 2 s (pick.ts, TRDD-Y7G1ZRBG), so an
+    // EPERM or EBUSY here means that retry ran out while this loop held the file open; a plain Error is the write lock
+    // timing out (pick.ts acquireSettingsWriteLock throws after SETTINGS_WRITE_LOCK_WAIT_MS).
     for (const [k, rep] of reports.entries()) {
       expect(rep.errors, `writer-side errors by code in child ${bases[k]} (lock timeout or rename failure; not the boot re-read)`).toEqual({});
     }
