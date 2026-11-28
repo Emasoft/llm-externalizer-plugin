@@ -4,7 +4,7 @@ title: Test isolation dirs cfgiso and goviso are left behind in the temp folder
 column: todo
 status: tasked
 created: 2026-11-20T03:36:53+0100
-updated: 2026-11-20T03:46:25+0100
+updated: 2026-11-28T02:57:58+0100
 current-owner: main-agent@llm-externalizer-plugin
 created-by: main-agent@llm-externalizer-plugin
 task-type: bugfix
@@ -15,6 +15,9 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@llm-externalizer-plugin
 approval-datetime: 2026-11-20T03:36:53+0100
+implementation-commits: [76eba2c3]
+pre-block-column: 
+blocked-by: []
 ---
 
 # Test isolation dirs cfgiso and goviso are left behind in the temp folder
@@ -33,3 +36,8 @@ approval-datetime: 2026-11-20T03:36:53+0100
 ## Plan
 
 2026-11-20T03:37:09+0100 main agent: (1) find which runs leave the dirs: correlate dir mtimes with full-suite and publish run times, and run one single test file that fails, times out and is killed with SIGTERM, checking for leftovers after each; (2) make cleanup independent of afterAll for the kill path (for example a globalSetup teardown, or one per-run parent dir removed at start of the next run), and keep the leak-marker naming rule of test-hermetic-config.ts; (3) test: a vitest run killed mid-file leaves no isolation dir. Old dirs in /tmp may be removed (temp contents are disposable).
+2026-11-28T02:54:01+0100 main agent: phase 1 (diagnostic only) committed 76eba2c3. test-hermetic-config.ts writes /tmp/isoowner-<pid>-<ms>.json (mode 0600: pid, ppid, argv, cwd, vitest pool and worker ids, test file, dirs) and removes it last in afterAll; the test-tmpdir-guard.ts teardown prints each isolation entry new since its snapshot and appends it to /tmp/isoleak-report-<uid>.log (0600, O_NOFOLLOW). Nothing is removed yet. Checked: tsc, eslint, test-tmpdir-guard-iso.test.ts 8/8, profile-type.test.ts 29/29, one real setup()/teardown run with a planted cfgiso- dir (reported, exit code unset).
+2026-11-28T02:54:01+0100 main agent: evidence 2026-11-27: 35 full sets and 52 lone goviso- dirs in seven bursts, each 5 full sets plus 1-3 lone goviso-; six bursts came 2-4 min after a release commit, one release (v14.7.11) had no burst and one burst had no commit. Full-set dirs are empty; lone goviso- dirs hold a governor state-1.json.
+2026-11-28T02:54:01+0100 main agent: open hypotheses, not verified: (a) a killed vitest worker skips both afterAll removals, and the leak check does not see unmarked names; (b) a lone goviso- dir comes from a process that had only the other three variables set, or from a child that inherited LLM_EXT_GOVERNOR_DIR and recreated the dir after afterAll. A leftover owner file points to (a) or the first case of (b); no owner file points to the second case of (b).
+2026-11-28T02:54:02+0100 main agent: next: read /tmp/isoleak-report-<uid>.log after the next full-suite (pre-push) run, which waits on calibration TRDD-OZDCW0MF; then name the cause and do phase 2 (cleanup independent of afterAll, then remove old leftovers). Open gap: the teardown call of the report is checked by one manual run, not by a committed test.
+2026-11-28T02:57:58+0100 main agent: back to todo, not blocked: the next step waits on a session rule (no full-suite or publish run while calibration runs), not on TRDD-OZDCW0MF closing, and a blocked card needs a blocker probe. Pick up phase 2 after the first full-suite run that follows calibration.
