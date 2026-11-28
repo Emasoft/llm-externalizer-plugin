@@ -4,7 +4,7 @@ title: classify requirements returns three vague imperatives as requirements at 
 column: dev
 status: tasked
 created: 2026-11-19T13:03:06+0100
-updated: 2026-11-28T05:24:13+0100
+updated: 2026-11-28T05:35:41+0100
 current-owner: main-agent@llm-externalizer-plugin
 created-by: main-agent@llm-externalizer-plugin
 task-type: spike
@@ -35,3 +35,4 @@ In requirements check 1 of TRDD-WYY3SPDX (2026-11-19, report reports/wyy3spdx/20
 2026-11-28T05:20:25+0100 main agent: M1 verdict, rules in order: (a) CONTEXT RAISES when V1 minus V0 is 20 or more and at least two of the cells v07-one, v07-emb, v02-emb and v09-emb drop by 5 or more of 10 from C1 to C0; (b) CONTEXT IS NOT THE CAUSE when V1 and V0 differ by 8 or less; (c) INCONCLUSIVE otherwise. Not gated: check 1 R1 gave about 43 returns on these 8 vague cells, so V1 near 43 replicates it.
 2026-11-28T05:20:28+0100 main agent: M1 next step by verdict: (a) open a card to change how the requirement question reads the context; (b) pre-register M2 on the next single variable (the model id, or the embedded text); (c) repeat M1 once with a new seed before deciding. The v07 gold label is reviewed separately in every case.
 2026-11-28T05:24:13+0100 main agent: M1 before the first call: prepare wrote order.json (seed 27182818, 240 calls) and checked the bundle sha256; cmp shows the 12 input files and context.txt in reports_dev/nhophwga/m1/inputs are identical to those in reports_dev/wyy3spdx/req1/inputs. --context takes a file path (classify requirements --help of the R1 bundle: File with the earlier messages of the conversation), as in check 1. Correction of the not-gated note above: check 1 R1 returned exactly 44 on these 8 vague cells (v02-one 1, v02-emb 10, v07-one 10, v07-emb 10, v09-one 0, v09-emb 8, v10-one 0, v10-emb 5), from reports_dev/wyy3spdx/req1/analysis.md.
+2026-11-28T05:35:39+0100 main agent: M1 scripts pinned before any result is read (they sit in the gitignored scripts_dev/nhophwga/): m1-run.mjs sha256 53846214d61783b2ae96c8d885840a9815dfe9a7092e59640602f7a3ecd9607d, m1-analyze.mjs sha256 0f4949dddd5f1e0a931db430726d37892774069a4374fd8cea7bd7ffdd4ae858. The run started 2026-11-28T04:27:13Z; the analyzer has not run yet.
