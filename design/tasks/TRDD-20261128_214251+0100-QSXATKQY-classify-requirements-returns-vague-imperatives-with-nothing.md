@@ -1,10 +1,10 @@
 ---
 trdd-id: QSXATKQY
 title: classify requirements returns vague imperatives with nothing checkable as requirements
-column: todo
+column: human_review
 status: tasked
 created: 2026-11-28T21:42:51+0100
-updated: 2026-11-28T23:12:38+0100
+updated: 2026-11-28T23:15:11+0100
 current-owner: main-agent@llm-externalizer-plugin
 created-by: main-agent@llm-externalizer-plugin
 task-type: bugfix
@@ -15,6 +15,7 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@llm-externalizer-plugin
 approval-datetime: 2026-11-28T21:42:51+0100
+implementation-commits: [7d71f82f]
 ---
 
 # classify requirements returns vague imperatives with nothing checkable as requirements
@@ -24,6 +25,7 @@ Found by TRDD-NHOPHWGA (measurements M1, M2 and M3 of 2026-11-28; results on tha
 ## Approval log
 
 - 2026-11-28T21:42:51+0100 — MANDATE issued by main-agent@llm-externalizer-plugin (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
+- 2026-11-28T23:15:11+0100 — column → human_review by main-agent@llm-externalizer-plugin. A4 passed all five gates; wording change committed in 7d71f82f; open for the USER: the v07 gold label (P6); ships with the next release
 
 ## Plan
 
