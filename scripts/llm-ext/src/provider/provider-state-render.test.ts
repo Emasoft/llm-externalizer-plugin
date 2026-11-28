@@ -109,9 +109,12 @@ function depsFor(url: string, route?: ResolvedRoute): CompletionDeps {
   };
 }
 
-/** One real call that gives up inside ~1.5 s; resolves to the thrown error. */
+/** One real call that gives up inside ~2.2 s; resolves to the thrown error. */
 async function giveUp(model: string, deps: CompletionDeps): Promise<RetryDeadlineError> {
-  const err = await chatCompletionWithRetry(MESSAGES, { model, deadlineAt: Date.now() + 1500 }, deps).then(
+  // WHY (TRDD-YAESNPOO): a 1500 ms window left about 250 ms for the one retry at the worst backoff jitter (1250 ms) after
+  // the probes, the lease and the POST, so a loaded host lost the retry and the equal-attempts assertions flipped.
+  // 2200 ms fits exactly one retry at any jitter (a second one needs 750 + 1500 ms of backoff alone).
+  const err = await chatCompletionWithRetry(MESSAGES, { model, deadlineAt: Date.now() + 2200 }, deps).then(
     () => undefined,
     (e: unknown) => e,
   );
