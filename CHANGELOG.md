@@ -1,6 +1,58 @@
 # Changelog
 
 All notable changes to this project will be documented in this file.
+## [14.7.18] - 2026-11-28
+
+### Changed
+
+- Build: rebuild dist with the measured requirements wording (TRDD-QSXATKQY)
+
+- Merge: YAESNPOO timing-test fixes from dev/work-20261128 after v14.7.17 (TRDD-YAESNPOO)
+
+
+### Documentation
+
+- Docs(trdd): QSXATKQY scope note, A4 measured HEAD as W0; dry run passed (TRDD-QSXATKQY)
+
+- Docs(trdd): QSXATKQY to human_review, fix landed in 7d71f82f (TRDD-QSXATKQY)
+
+- Docs(trdd): pin the QSXATKQY A4 bundles and harness, correct the bar source (TRDD-QSXATKQY)
+
+- Docs(trdd): pre-register QSXATKQY measurement A4, the fourth wording attempt (TRDD-QSXATKQY)
+
+- Docs(trdd): QSXATKQY records the fourth-attempt gate and its reading (TRDD-QSXATKQY)
+
+- Docs(trdd): correct the QSXATKQY baseline scope with a full diff and a token check (TRDD-QSXATKQY)
+
+- Docs(trdd): QSXATKQY keeps M1 as the baseline and holds the open v07 question (TRDD-QSXATKQY)
+
+- Docs(trdd): add QSXATKQY, classify requirements returns vague imperatives as requirements (TRDD-QSXATKQY)
+
+- Docs(trdd): close NHOPHWGA and open QSXATKQY for the requirement question (TRDD-NHOPHWGA, TRDD-QSXATKQY)
+
+- Docs(trdd): record the NHOPHWGA M3 result, e6c31136 raises the vague returned rate (TRDD-NHOPHWGA)
+
+- Docs(trdd): record the NHOPHWGA M2 result and pre-register M3 on e6c31136 (TRDD-NHOPHWGA)
+
+- Docs(trdd): pre-register NHOPHWGA M2, does the build change the vague returned rate (TRDD-NHOPHWGA)
+
+- Docs(trdd): v14.7.17 published; Y7G1ZRBG, 2VZ3JGDH, B2GGSMB2 to published (TRDD-FC2TX9VU)
+
+
+### Fixed
+
+- Fix(classify): requirements stops returning vague wishes for change (TRDD-QSXATKQY)
+
+
+### Testing
+
+- Test(rotation): fixture key no longer a quoted literal, so the UBS gate can scan the file (TRDD-YAESNPOO)
+
+- Test(repair): event check replaces the 400 ms bound; fixture key no longer a quoted literal (TRDD-YAESNPOO)
+
+- Test: event checks replace three wall-clock bounds that failed under host load (TRDD-YAESNPOO)
+
+
 ## [14.7.17] - 2026-11-28
 
 ### Added
