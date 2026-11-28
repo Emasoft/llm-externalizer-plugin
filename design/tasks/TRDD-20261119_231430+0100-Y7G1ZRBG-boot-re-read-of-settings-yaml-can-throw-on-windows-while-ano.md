@@ -4,7 +4,7 @@ title: Boot re-read of settings yaml can throw on Windows while another process 
 column: todo
 status: tasked
 created: 2026-11-19T23:14:30+0100
-updated: 2026-11-20T02:35:16+0100
+updated: 2026-11-28T05:10:44+0100
 current-owner: main-agent@llm-externalizer-plugin
 created-by: main-agent@llm-externalizer-plugin
 task-type: bugfix
@@ -39,3 +39,4 @@ Checks run (reported by the dispatching agent, not re-run for this note): tsc 0,
 Not proven: real Windows sharing timing and error codes; whether 200 ms is enough; whether the rename window can surface as ENOENT.
 The acceptance box stays unticked and the card stays in its column until a Windows CI run is green.
 [2026-11-20T02:35:12+0100] Verification, added after review: the config.ts diff of 32865985 (parent 32865985^ to 32865985) was read in full. loadSettings lost its existsSync pre-check (parent config.ts:1199, the line that returned null when the file was absent) and now reads through readSettingsFileRetrying, returning null only for ENOENT. ensureSettingsExist now tests settingsTextIsCorrupt(readSettingsFileRetrying(...)) where it used to test !loadSettings(). The parent loadSettings had a catch-all that returned null on any error, so the statement that it caught everything is confirmed. The retry delays (10, 20, 40, 60, 70 ms), the codes (EPERM, EBUSY, EACCES) and the win32-only default are in the diff. Test counts and checks are reported, not re-run here.
+2026-11-28T05:10:43+0100 main agent: first green Windows run after 32865985 is windows.yml run 45940973041 on main at 52e8597a, the v14.7.16 commit, which contains 32865985. In its junit file settings-read-retry.test.ts ran 15 tests with 0 failures and 1 skipped, and boot-default-settings-writers.test.ts ran 3 tests with 0 failures and 1 skipped. Neither drives concurrent writers against a boot re-read: the retry test injects the errors, and the writers test covers TRDD-I6KUI1X6. The acceptance box stays open. Next: a test that runs settings writers in child processes while a boot re-reads, checked on a Windows CI run.

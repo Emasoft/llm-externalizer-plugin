@@ -4,7 +4,7 @@ title: Test isolation dirs cfgiso and goviso are left behind in the temp folder
 column: todo
 status: tasked
 created: 2026-11-20T03:36:53+0100
-updated: 2026-11-28T02:57:58+0100
+updated: 2026-11-28T05:10:29+0100
 current-owner: main-agent@llm-externalizer-plugin
 created-by: main-agent@llm-externalizer-plugin
 task-type: bugfix
@@ -15,7 +15,7 @@ mandated-by: none
 approved: true
 approval-judge: main-agent@llm-externalizer-plugin
 approval-datetime: 2026-11-20T03:36:53+0100
-implementation-commits: [76eba2c3]
+implementation-commits: [76eba2c3, 0132e66f, 35884a4a]
 pre-block-column: 
 blocked-by: []
 ---
@@ -41,3 +41,4 @@ blocked-by: []
 2026-11-28T02:54:01+0100 main agent: open hypotheses, not verified: (a) a killed vitest worker skips both afterAll removals, and the leak check does not see unmarked names; (b) a lone goviso- dir comes from a process that had only the other three variables set, or from a child that inherited LLM_EXT_GOVERNOR_DIR and recreated the dir after afterAll. A leftover owner file points to (a) or the first case of (b); no owner file points to the second case of (b).
 2026-11-28T02:54:02+0100 main agent: next: read /tmp/isoleak-report-<uid>.log after the next full-suite (pre-push) run, which waits on calibration TRDD-OZDCW0MF; then name the cause and do phase 2 (cleanup independent of afterAll, then remove old leftovers). Open gap: the teardown call of the report is checked by one manual run, not by a committed test.
 2026-11-28T02:57:58+0100 main agent: back to todo, not blocked: the next step waits on a session rule (no full-suite or publish run while calibration runs), not on TRDD-OZDCW0MF closing, and a blocked card needs a blocker probe. Pick up phase 2 after the first full-suite run that follows calibration.
+2026-11-28T05:10:28+0100 main agent: correction of the phase 1 note above: test-tmpdir-guard-iso.test.ts now has 9 tests, not 8. 0132e66f split the 0600-mode check into its own test, skipped on Windows (9/9 on macOS). 35884a4a reworded the comment above that test to say it is skipped on Windows. After each commit: tsc and eslint exit 0, UBS 0 critical and 2 warnings (JSON.parse at lines 133 and 139 of that test file). Windows not run yet.
