@@ -4,7 +4,7 @@ title: classify requirements returns three vague imperatives as requirements at 
 column: dev
 status: tasked
 created: 2026-11-19T13:03:06+0100
-updated: 2026-11-28T05:42:09+0100
+updated: 2026-11-28T05:51:08+0100
 current-owner: main-agent@llm-externalizer-plugin
 created-by: main-agent@llm-externalizer-plugin
 task-type: spike
@@ -38,3 +38,4 @@ In requirements check 1 of TRDD-WYY3SPDX (2026-11-19, report reports/wyy3spdx/20
 2026-11-28T05:35:39+0100 main agent: M1 scripts pinned before any result is read (they sit in the gitignored scripts_dev/nhophwga/): m1-run.mjs sha256 53846214d61783b2ae96c8d885840a9815dfe9a7092e59640602f7a3ecd9607d, m1-analyze.mjs sha256 0f4949dddd5f1e0a931db430726d37892774069a4374fd8cea7bd7ffdd4ae858. The run started 2026-11-28T04:27:13Z; the analyzer has not run yet.
 2026-11-28T05:42:03+0100 main agent: M1 result (run 2026-11-28T04:27:13Z to 04:39:04Z, analyzer of the pinned sha256): 240 of 240 calls ok at the first attempt, 0 missing, one model typesafe/jev-1.14-20261014. V1 47 of 80, V0 40 of 80, difference 7; P1 40 of 40 and P0 40 of 40. Key cells C1 to C0: v07-one 10 to 10, v07-emb 10 to 10, v02-emb 10 to 10, v09-emb 9 to 5; none dropped by 5. Verdict by the pre-registered rules: (b) CONTEXT IS NOT THE CAUSE. Not gated: other cells moved both ways (v09-one 0 to 5, v02-one 4 to 0, v10-emb 4 to 0); these cells have mean P(requirement) between 0.57 and 0.69, near the 0.6 gate, so single calls flip around it. v07 is returned 10 of 10 in both forms with and without context (mean P 0.78 to 0.87). Result file: reports_dev/fast-worker/nhorun/result.md.
 2026-11-28T05:42:08+0100 main agent: next by rule (b): pre-register M2 on one other variable. The 2026-11-04 outputs that gave v02 0.37, v09 0.45 and v10 0.37 do not record their model id on this card, so the first step of M2 is to find that model id (in those output files or in the decisions catalog) and check whether it can still be selected; without that, M2 cannot vary the model on purpose. The v07 gold label review stays open.
+2026-11-28T05:51:08+0100 main agent: M2 variable check: all 20 outputs of 2026-11-04 in scripts_dev/req-vague/embedded/out (main checkout) name the model typesafe/jev-1.14-20261014 in snapshots, the same model as check 1 and M1, so the model id is not the variable. Their 0.37 for v02 is the confidence; that output gave P(requirement) 0.53 with label requirement, confidence 0.37, not accepted (v02.json, sentence s2). Next candidate for M2: the build that wrote those outputs (its commit is not recorded on this card; look in the S5KOOT2S card and the git log of 2026-11-04 first), else run-to-run spread of a single 2026-11-04 sample against 10 reps now.
