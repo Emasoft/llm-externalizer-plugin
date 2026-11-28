@@ -76,7 +76,7 @@ describe("reportIsolationLeftovers (TRDD-NL4MGJVA)", () => {
     expect(readdirSync(root)).toEqual([]);
   });
 
-  it("writes the report once and appends the same text to a log of mode 0600", () => {
+  it("writes the report once and appends the same text to the log", () => {
     const dir = join(root, "outiso-x");
     mkdirSync(dir);
     const log = join(root, "report.log");
@@ -88,6 +88,16 @@ describe("reportIsolationLeftovers (TRDD-NL4MGJVA)", () => {
     expect(text).toContain(`${dir}: empty, modified `);
     expect(written).toEqual([text]);
     expect(readFileSync(log, "utf8")).toBe(text);
+  });
+
+  // Windows has no POSIX permission bits (Node reports 0o666 or 0o444 there), so the mode is checked elsewhere only.
+  it.skipIf(process.platform === "win32")("creates the log with mode 0600", () => {
+    const log = join(root, "report.log");
+    const written: string[] = [];
+    reportIsolationLeftovers([join(root, "cfgiso-y")], log, (t) => {
+      written.push(t);
+    });
+    expect(written).toHaveLength(1);
     expect(statSync(log).mode & 0o777).toBe(0o600);
   });
 
