@@ -9,11 +9,11 @@ import { isBlank, renumberByPosition } from "./shared.js";
 import { labelQuestion } from "./label.js";
 import type { Answers, BuiltUnit, DecisionSpec, Thresholds } from "./spec.js";
 
-// WHY the four descriptions are constants copied verbatim from the round-3 pre-registration of TRDD-S5KOOT2S: the scoring gate (held-out F1 0.961) was measured with exactly this wording, so any rewording is an unmeasured spec.
+// WHY the four descriptions are constants measured as one wording: requirement and opinion are the W1 wording of TRDD-QSXATKQY measurement A4 (2026-11-28, pre-registered on that card). The earlier wording returned vague wishes for change ("make it a bit more professional") as requirements: 25 of 120 old and 79 of 160 fresh vague items; this wording returned 0 of 120 and 0 of 160, every checkable property stayed returned (280 of 280), held-out F1 stayed 0.961 with context and 0.952 without, and the goal example still returns exactly s3. instruction and other are the round-3 wording of TRDD-S5KOOT2S. Any rewording is an unmeasured spec: measure it the way A4 did before changing a word.
 const CLASSES = [
-  { id: "requirement", description: "a feature, behavior, property or rule the product must have from now on, even when phrased as a command (add X, make it Y, keep Z short)" },
+  { id: "requirement", description: "a feature, behavior, property or rule the product must have from now on, specific enough that a later check of the product can confirm it, even when phrased as a command (add X, make it Y, keep Z short)" },
   { id: "instruction", description: "an action on the current work that leaves nothing new to check in the product afterwards (run, rebuild, open, show me, commit, test, refresh)" },
-  { id: "opinion", description: "expresses a view or feeling" },
+  { id: "opinion", description: "expresses a view or feeling, or a vague wish for change with nothing specific to check (make it nicer, clean it up)" },
   { id: "other", description: "a question, a description of how things are now, a greeting, or anything else" },
 ] as const;
 const REQUIREMENT = CLASSES[0].id;

@@ -60,9 +60,9 @@ describe("build", () => {
       purpose: null,
       context: GOAL.context,
       classes: [
-        { id: "requirement", description: "a feature, behavior, property or rule the product must have from now on, even when phrased as a command (add X, make it Y, keep Z short)" },
+        { id: "requirement", description: "a feature, behavior, property or rule the product must have from now on, specific enough that a later check of the product can confirm it, even when phrased as a command (add X, make it Y, keep Z short)" },
         { id: "instruction", description: "an action on the current work that leaves nothing new to check in the product afterwards (run, rebuild, open, show me, commit, test, refresh)" },
-        { id: "opinion", description: "expresses a view or feeling" },
+        { id: "opinion", description: "expresses a view or feeling, or a vague wish for change with nothing specific to check (make it nicer, clean it up)" },
         { id: "other", description: "a question, a description of how things are now, a greeting, or anything else" },
       ],
     });
