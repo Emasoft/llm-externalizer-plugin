@@ -40,6 +40,10 @@ function tempDir(kind: string): string {
   return d;
 }
 
+// WHY (TRDD-YAESNPOO): the fixture key lives in a JS constant, not as a quoted literal inside the YAML text. UBS
+// flags an api_key: "..." line as a hardcoded secret, and a ubs:ignore marker written inside a template string is
+// not honoured (free-rotation-typed-causes.test.ts:117 is still flagged with one).
+const FIXTURE_API_KEY = "test-key-not-a-secret"; // ubs:ignore (test fixture, not a key)
 const FREE_YAML = `active: free
 allow_paid_models: true
 profiles:
@@ -50,7 +54,7 @@ profiles:
     free_only: true
     free_models: [vendor/free-a:free]
     model: vendor/free-a:free
-    api_key: "sk-test-fake-openrouter-key"
+    api_key: ${FIXTURE_API_KEY}
 `;
 const FREE_YAML_REPAIRED = FREE_YAML.replace("[vendor/free-a:free]", "[vendor/free-b:free, vendor/free-a:free]");
 
@@ -347,7 +351,7 @@ profiles:
     mode: remote
     api: openrouter-remote
     model: vendor/paid-head
-    api_key: "sk-test-fake-openrouter-key"
+    api_key: ${FIXTURE_API_KEY}
 `);
     try {
       // The IRON RULE validation gate would refuse the unvalidated paid model before any request (as in profile-chain-402).
@@ -389,10 +393,23 @@ describe("waitForProfileUpdate waits on the recorded OUTCOME, not on the lock (s
 
   it("lock not held and no outcome: NOT ok -- 'ended without recording a result', at once (no grace period)", async () => {
     await inFreshConfigDir(async () => {
-      const t0 = Date.now();
-      const r = await waitForProfileUpdate("free", { state: "started" }, takeUpdateBaseline());
+      // WHY (TRDD-YAESNPOO): a 400 ms wall-clock bound failed on a loaded host and could not widen past the 500 ms poll
+      // sleep it must rule out. "At once" is checked as an event instead: the result is there before the next
+      // macrotask, so no poll sleep can have run.
+      const pending = waitForProfileUpdate("free", { state: "started" }, takeUpdateBaseline());
+      let settled = false;
+      void pending.then(
+        () => {
+          settled = true;
+        },
+        () => {
+          settled = true;
+        },
+      );
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(settled, "the result must not wait for a poll").toBe(true);
+      const r = await pending;
       expect(r).toEqual({ ok: false, failed: true, why: "the update ended without recording a result" });
-      expect(Date.now() - t0).toBeLessThan(400);
     });
   });
 

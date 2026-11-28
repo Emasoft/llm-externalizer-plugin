@@ -300,10 +300,22 @@ describe("the direct path", () => {
     const controller = new AbortController();
     const waiting = takeDirectLease("http://127.0.0.1:9/v1/chat/completions", 1000, { signal: controller.signal });
     await until("the waiter to queue", () => snapshot().waiters.length === 1);
-    const t0 = Date.now();
+    // WHY (TRDD-YAESNPOO): a 150 ms wall-clock bound failed on a loaded host and could not widen past the 200-250 ms
+    // governor poll it must beat. "At once" is checked as an event instead: the wait has rejected before the next
+    // macrotask, so no poll can have run.
+    let settled = false;
+    void waiting.then(
+      () => {
+        settled = true;
+      },
+      () => {
+        settled = true;
+      },
+    );
     controller.abort(new Error("gave up"));
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(settled, "the aborted wait must reject before the next macrotask").toBe(true);
     await expect(waiting).rejects.toThrow("gave up");
-    expect(Date.now() - t0).toBeLessThan(150);
     await until("the waiter to be withdrawn", () => snapshot().waiters.length === 0);
     expect(snapshot().leases).toHaveLength(1);
   }, DEADLINE_MS);

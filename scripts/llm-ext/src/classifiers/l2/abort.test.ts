@@ -61,7 +61,9 @@ describe("runCancellable", () => {
     const ms = [10, 10, 5000, 10, 5000, 5000];
     const recorded: number[] = [];
     const t0 = Date.now();
-    setTimeout(() => src.emit("SIGINT"), 150);
+    // WHY (TRDD-YAESNPOO): a fixed 150 ms SIGINT timer raced item 3, which ends about 20 ms in; an event-loop stall of
+    // about 130 ms on a loaded host let the timer fire first and turned item 3 into "aborted". SIGINT now fires one
+    // macrotask after the three quick items are recorded, so the outcome no longer depends on host load.
     const r = await runCancellable(ms, {
       concurrency: 3,
       timeoutMs: 20_000,
@@ -71,7 +73,12 @@ describe("runCancellable", () => {
         return i;
       },
       // WHY: usage of a finished request is recorded here, the moment it finishes, never by the result of the whole fan-out.
-      onDone: (i) => recorded.push(i),
+      onDone: (i) => {
+        recorded.push(i);
+        // setImmediate, not a direct emit: the lane starts item 5 right after this callback returns (abort.ts), and an
+        // abort raised inside the callback would leave item 5 "skipped" instead of "aborted".
+        if (recorded.length === 3) setImmediate(() => src.emit("SIGINT"));
+      },
     });
     expect(Date.now() - t0).toBeLessThan(2000);
     expect(r.aborted).toBe(true);
