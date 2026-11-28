@@ -107,6 +107,10 @@ describe("a real closed port through callWithFreeRotation (the raw rethrow, now 
   }, 60_000);
 });
 
+// WHY (TRDD-YAESNPOO): the fixture key lives in a JS constant, not as a quoted literal inside the YAML text. UBS flags
+// an api_key: "..." line as a hardcoded secret, and a ubs:ignore marker written inside the template string was not
+// honoured here, so the pre-commit gate refused any commit that staged this file.
+const FIXTURE_API_KEY = "test-key-not-a-secret"; // ubs:ignore (test fixture, not a key)
 const YAML = `active: bare
 allow_paid_models: true
 profiles:
@@ -114,7 +118,7 @@ profiles:
     mode: remote
     api: openrouter-remote
     model: vendor/whatever
-    api_key: "test-key-not-a-secret" # ubs:ignore (test fixture, not a key)
+    api_key: ${FIXTURE_API_KEY}
 `;
 
 /**
