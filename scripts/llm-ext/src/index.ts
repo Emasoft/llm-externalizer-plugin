@@ -422,7 +422,7 @@ import {
 // ALONE. That function is gone with the retired machine-owned names, and so are
 // its imports — the dynamic maintainer owns every one of those reads now.
 import { getActiveBillableForModel } from "./config.js";
-import { makeNetworkGiveUp, PROBE_TIMEOUT_MS, readyLocalTarget, remoteFallbackApplies } from "./network-give-up.js";
+import { localTargetCheck, makeNetworkGiveUp, PROBE_TIMEOUT_MS, readyLocalTarget, remoteFallbackApplies, type ReadyLocalTarget } from "./network-give-up.js";
 import { fallbackVerdict, fallbackWarning, type FallbackFacts } from "./remote-fallback.js";
 import { freeFailureCauseToError, FreeRotationNetworkError } from "./free-failure-cause.js";
 import {
@@ -3681,13 +3681,32 @@ function latchedLocalFallback(): LocalFallbackTarget | undefined {
 }
 
 /**
+ * TRDD-B2GGSMB2: the commands that already printed their "no local fallback" note, keyed by the command usage context like
+ * localFallbackLatch, so a batch of failing files prints one note, not one per file, and a later command prints its own.
+ * WHY a separate set and not localFallbackLatch: that latch means "switched to local" and sends later requests there; a note
+ * must never do that.
+ */
+const noLocalFallbackNoted = new WeakSet<object>();
+
+/** Prints the one note of this command; nothing when `detail` is empty (no candidate configured, or fallback_to_local.enabled false). */
+function noteNoLocalFallback(ctx: object, detail: string): void {
+  if (detail === "" || noLocalFallbackNoted.has(ctx)) return;
+  noLocalFallbackNoted.add(ctx);
+  process.stderr.write(`[llm-externalizer] no local fallback for this failure: ${detail}. The original error is thrown.\n`);
+}
+
+/**
  * The first ready local profile (readyLocalTarget, the 1b no-process readiness check: engine on PATH, HEAD model on disk, ok
  * record), as a HEAD-ONLY profile. WHY head-only: readiness vouches for the head model alone; walking the profile's other models
  * could reach one with no weights or no record, i.e. a download or a calibration on a failure path (constraint 1).
  */
 function localFallbackTarget(from: string): LocalFallbackTarget | undefined {
   const ready = readyLocalTarget(activeSettings, getConfigDir());
-  if (ready === undefined) return undefined;
+  return ready === undefined ? undefined : fallbackTargetOf(ready, from);
+}
+
+/** The head-only fallback target of a ready local profile: localFallbackTarget (the give-up window) and tryLocalFallback build it the same way. */
+function fallbackTargetOf(ready: ReadyLocalTarget, from: string): LocalFallbackTarget {
   const full = resolveProfile(ready.profile, activeSettings.profiles[ready.profile]);
   const target: ResolvedProfile = { ...full, model: ready.model, secondModel: "", thirdModel: "", freeModels: [], paidModels: [], toolModels: {}, reservedSlots: [] };
   return { from, target, deps: makeProviderDeps(target, makeBackendFromProfile(target), { noHold: true }) };
@@ -3712,7 +3731,7 @@ async function sendToLocalTarget<T>(t: LocalFallbackTarget, messages: readonly C
   const tool = ctxStore.getStore()?.tool;
   const sizing = localSizingFor(t.target, tool);
   if (sizing?.state !== "calibrated") {
-    // Not ready (constraint 1), never a switch: tryLocalFallback reads this as "no local target" and changes nothing.
+    // Not ready (constraint 1), never a switch: tryLocalFallback reads this as "no local target", prints its one note per command (TRDD-B2GGSMB2) and changes nothing else.
     throw new LocalFallbackNotReady(`local profile '${t.target.name}' (model ${t.target.model}) has no calibrated input budget for ${tool ?? "this call"}; the local fallback does not wait for a calibration`);
   }
   const bytes = requestBytes(messages);
@@ -3727,7 +3746,8 @@ async function sendToLocalTarget<T>(t: LocalFallbackTarget, messages: readonly C
  * causes of a remote failure just caught, returns the local answer, or undefined when the failure stays in-profile: the active
  * profile is local or not a built-in dynamic one (static user-defined profiles do NOT fall back: the 2026-09-17 ruling, agent
  * decision Q5 of 2026-11-14), the causes give no service verdict (fallbackVerdict), or NO local profile is ready, in which case
- * nothing at all changes (no line, no process). WHY before failDynamicProfile: it can spawn a profile updater, which no
+ * no process starts and one note per command names each skipped candidate and why (TRDD-B2GGSMB2; no note when no candidate is
+ * configured or fallback_to_local.enabled is false). WHY before failDynamicProfile: it can spawn a profile updater, which no
  * fallback trigger wants (item 5: none can succeed against a dead service, an empty wallet or a refused key).
  * When a target was ready but the local send fails, one stderr line says why and the caller throws its ORIGINAL verdict
  * (fail fast, nothing masked). WHY the line goes to stderr and not into the error: classifyError reads the error message, and
@@ -3750,17 +3770,31 @@ async function tryLocalFallback<T>(
   const ctx = ctxStore.getStore();
   // Outside a command there is no tool to size the local request for, so nothing can be sent locally: unchanged behaviour.
   if (ctx === undefined) return undefined;
-  // TRDD-WSPV40Y5 F3: localFallbackTarget reads the filesystem (cache dir, calibration record, settings) and can throw. Outside the
-  // try below that throw would replace the caller's ORIGINAL verdict with an fs error. Same handling as a failed local send: one
+  // TRDD-WSPV40Y5 F3: the target lookup reads the filesystem (cache dir, calibration record, settings) and can throw. Outside the
+  // try below that throw would replace the ORIGINAL verdict of the caller with an fs error. Same handling as a failed local send: one
   // stderr line naming the cause, then undefined so the caller throws its own verdict.
   let found: LocalFallbackTarget | undefined;
+  let skipped: string[] = [];
   try {
-    found = latchedLocalFallback() ?? localFallbackTarget(profileName);
+    const latched = latchedLocalFallback();
+    if (latched !== undefined) found = latched;
+    else {
+      // TRDD-B2GGSMB2: ONE readiness walk gives the target and the skip reasons, so the note cannot disagree with the decision,
+      // and a check that writes its own line (an unreadable model snapshot) writes it once per call, not twice.
+      const check = localTargetCheck(activeSettings, getConfigDir());
+      skipped = check.skipped;
+      found = check.target === undefined ? undefined : fallbackTargetOf(check.target, profileName);
+    }
   } catch (targetErr) {
     process.stderr.write(`[llm-externalizer] the local fallback target could not be determined, the original error is thrown: ${failureText(targetErr).split("\n")[0].slice(0, 300)}\n`);
     return undefined;
   }
-  if (found === undefined) return undefined;
+  if (found === undefined) {
+    // TRDD-B2GGSMB2: a trigger holds but no local target can answer. One note per command names each skipped candidate and why,
+    // instead of the silent remote error; still no process, no download, no calibration, and the caller throws its ORIGINAL verdict.
+    noteNoLocalFallback(ctx, skipped.join("; "));
+    return undefined;
+  }
   // TRDD-WSPV40Y5 N2 (review 20261116_162203): --stop_on_errors wins over the fallback (its help: the command ends instead of falling back).
   // WHY here and not at the callers: this is exactly where a fallback would START (a trigger holds AND a target is ready), and two paths
   // reach it with no stop of their own: the free rotation throws a raw network failure at free-rotation.ts before its own stop, and the
@@ -3780,8 +3814,12 @@ async function tryLocalFallback<T>(
     latch();
     return answer;
   } catch (localErr) {
-    // Not ready for this tool: exactly the no-ready-local case, no line, no latch, the caller throws its verdict.
-    if (localErr instanceof LocalFallbackNotReady) return undefined;
+    // Not ready for this tool (no calibrated input budget): no switch and no latch, the caller throws its verdict. TRDD-B2GGSMB2:
+    // the same one note per command as a skipped candidate says why, instead of the silent remote error.
+    if (localErr instanceof LocalFallbackNotReady) {
+      noteNoLocalFallback(ctx, localErr.message);
+      return undefined;
+    }
     if (localErr instanceof LocalFallbackRefusedError) {
       latch();
       throw localErr;

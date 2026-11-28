@@ -1,7 +1,7 @@
 /**
  * local-fallback-not-ready.test.ts — TRDD-WSPV40Y5 (increment 1d), card section 4: a local target that is ready for the head model
  * but has NO calibrated input budget for the running tool is NOT ready. tryLocalFallback then returns undefined
- * (LocalFallbackNotReady): no stderr line, no latch, and the caller throws the remote verdict exactly as with no local profile.
+ * (LocalFallbackNotReady): no latch, one note per command naming why (TRDD-B2GGSMB2), and the caller throws the remote verdict exactly as with no local profile.
  * Reached through the real call site (the chain walk of ensembleStreaming, via the existing __ensembleStreamingForTests export)
  * under a real usage context whose tool is mass_scout, a real command outside TASK_KIND_BY_TOOL (it sizes by the record's
  * scouting shape), so planLocalSizing returns null for it. The remote is a REAL node:http server answering a certain 402 (the paid
@@ -56,7 +56,8 @@ const PAID = (local: boolean) =>
 
 /** A config dir; `ready` adds what readyLocalTarget needs (llama-server on PATH, the weights in a hub-layout cache, an ok record). */
 /** `brokenCache` (TRDD-WSPV40Y5 F3): refs/main of the model cache is a DIRECTORY, so readyLocalTarget throws EISDIR from readFileSync (a real fs error). */
-function fixture(ready: boolean, brokenCache = false): void {
+/** `record` (TRDD-B2GGSMB2): false leaves the calibration record out, so the configured local_llama is skipped as not calibrated. */
+function fixture(ready: boolean, brokenCache = false, record = true): void {
   const cfgDir = tempDir("cfg");
   writeFileSync(join(cfgDir, "settings.yaml"), PAID(ready), "utf-8");
   const ids = ["vendor/paid-head", "vendor/paid-a"];
@@ -72,7 +73,7 @@ function fixture(ready: boolean, brokenCache = false): void {
     else writeFileSync(join(repo, "refs", "main"), "rev1", "utf-8");
     mkdirSync(join(repo, "snapshots", "rev1"), { recursive: true });
     writeFileSync(join(repo, "snapshots", "rev1", "stories15M-q4_0.gguf"), "readiness only checks that the file exists", "utf-8");
-    writeRecord(cfgDir, recordFixture("llama", MODEL));
+    if (record) writeRecord(cfgDir, recordFixture("llama", MODEL));
   }
   vi.stubEnv("LLM_EXT_CONFIG_DIR", cfgDir);
   vi.stubEnv("HOME", tempDir("home"));
@@ -141,13 +142,20 @@ async function runTwice(ready: boolean, brokenCache = false): Promise<{ errors: 
 }
 
 describe("TRDD-WSPV40Y5: a ready local profile with no calibrated sizing for the tool changes nothing (LocalFallbackNotReady)", () => {
-  it("mass_scout over a certain 402: the same verdict as with NO local profile, no fallback line, no latch", async () => {
+  it("mass_scout over a certain 402: the same verdict as with NO local profile, no latch, and one note per command naming why (TRDD-B2GGSMB2)", async () => {
     const withLocal = await runTwice(true);
     const without = await runTwice(false);
     for (const run of [without, withLocal]) {
       expect(run.errors[0].message).not.toBe("resolved");
-      expect(run.stderr).not.toMatch(/local fallback|answered locally|failed too/);
+      expect(run.stderr).not.toMatch(/answered locally|failed too/);
     }
+    // No local profile in the fixture, but the first boot adds the built-in local_llama (and locals-mlx where Locals can run), none
+    // ready here: ONE note for the two calls, naming why (which reason depends on the host: binary on PATH or not, weights or not).
+    expect(without.stderr.match(/no local fallback for this failure/g) ?? []).toHaveLength(1);
+    expect(without.stderr).toContain("local_llama skipped (");
+    // A ready target with no calibrated budget for mass_scout: ONE note for the two calls of the same command.
+    expect(withLocal.stderr.match(/no local fallback for this failure/g) ?? []).toHaveLength(1);
+    expect(withLocal.stderr).toContain("has no calibrated input budget for mass_scout; the local fallback does not wait for a calibration. The original error is thrown.");
     // The verdict is unchanged: same error type and message as when no local profile exists at all.
     expect(withLocal.errors.map((e) => [e.name, e.message])).toEqual(without.errors.map((e) => [e.name, e.message]));
     // No latch: the second call of the SAME command reaches the remote again, exactly as many times as without a local profile.
@@ -191,6 +199,33 @@ describe("TRDD-WSPV40Y5: a ready local profile with no calibrated sizing for the
     const lines = broken.stderr.split("\n").filter((l) => l.includes("the local fallback target could not be determined"));
     expect(lines).toHaveLength(2);
     expect(lines[0]).toContain("EISDIR");
+  }, 120_000);
+
+  it("TRDD-B2GGSMB2: one note per command, shared by a skipped candidate and a target not ready for the tool; a new command prints its own", async () => {
+    fixture(true, false, false);
+    const s = await creditServer();
+    redirectFetchTo(s.url);
+    vi.resetModules();
+    const idx = await import("./index.js");
+    await idx.boot();
+    const validated = await import("./benchmark/validated.js");
+    validated.setValidationBypassForTests(true);
+    const { ctxStore } = await import("./usage-history.js");
+    const spy = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    const ctxA = { tool: "mass_scout", params: "", project: "/tmp", opId: "op-00000000" };
+    const send = () => idx.__ensembleStreamingForTests([{ role: "user", content: "Say hello." }], {}, {}).then(() => undefined, () => undefined);
+    // Call 1: local_llama has its binary and weights but no calibration record, so it is skipped as not calibrated.
+    await ctxStore.run(ctxA, send);
+    // The record appears: the next call of the SAME command finds the target ready, but mass_scout has no calibrated budget
+    // (LocalFallbackNotReady). The note latch is shared, so nothing new is printed.
+    writeRecord(process.env.LLM_EXT_CONFIG_DIR!, recordFixture("llama", MODEL));
+    await ctxStore.run(ctxA, send);
+    // A new command (a new usage context object) prints its own note: the not-ready one, which also shows the record is read anew.
+    await ctxStore.run({ ...ctxA }, send);
+    const notes = spy.mock.calls.map((c) => String(c[0])).filter((l) => l.includes("no local fallback for this failure"));
+    expect(notes).toHaveLength(2);
+    expect(notes[0]).toContain(`local_llama skipped (model ${MODEL} is not calibrated yet)`);
+    expect(notes[1]).toContain("has no calibrated input budget for mass_scout");
   }, 120_000);
 
   it("TRDD-WSPV40Y5 F2: the window that index.ts builds does NOT arm for a tool with no task kind (mass_scout: the send would be refused), and does for chat (control, same ready fixture)", async () => {

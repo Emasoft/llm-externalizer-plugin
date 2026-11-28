@@ -363,7 +363,7 @@ What happens after the give-up (automatic local fallback):
 - One stderr warning names the reason, the local profile and model, and the remote profile. Fixed texts: `credit exhausted on the paid profile: top up; answered locally` and `the API key was refused (401/403): fix it; answered locally`.
 - The switch is final for that command: its later requests go straight to the local profile. The next command tries the remote service again.
 - A request larger than the local input budget is refused for that file (the message names the bytes, the budget and the model), never truncated; the other files go on locally.
-- If the local send itself fails, one stderr line says why and the remote error is reported exactly as before. With no local profile ready, nothing changes at all.
+- If the local send itself fails, one stderr line says why and the remote error is reported exactly as before. With no local profile ready, nothing is started and the remote error is reported exactly as before. After a confirmed outage, a refused key or credit at zero, one stderr note per command (it starts with `no local fallback for this failure:`) names each fallback candidate that was skipped and why (`locals-mlx` where it can run, then `local_llama`, or the pinned profile; for example `llama-server is not on PATH` or `model <id> is not calibrated yet`); a ready profile with no calibrated input budget for the command gets the same note. A network failure with no ready local profile prints no note, because the give-up window needs a ready profile.
 - A static profile you wrote yourself never switches: its call ends with the network error.
 
 ## Switching off or pinning the local fallback (`fallback_to_local`)
