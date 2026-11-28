@@ -23,9 +23,9 @@
  * own module, fully, before the test file's own imports are resolved, so this
  * ordering holds without extra plumbing.
  */
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterAll } from "vitest";
+import { afterAll, expect } from "vitest";
 
 let createdDir: string | null = null;
 let createdGovernorDir: string | null = null;
@@ -62,6 +62,38 @@ if (!process.env.LLM_EXT_OUTPUT_DIR) {
   createdOutputDir = mkdtempSync(join("/tmp", "outiso-"));
   process.env.LLM_EXT_OUTPUT_DIR = createdOutputDir;
 }
+
+// WHY (TRDD-NL4MGJVA): /tmp kept collecting sets of these four dirs that the afterAll below never removed (35 full
+// sets and 52 lone goviso- dirs counted 2026-11-27), and their names carry no leak marker, so the globalSetup leak
+// check in test-tmpdir-guard.ts never saw them. This owner file records which process made them and for which test
+// file. The afterAll removes it LAST, after the dirs, so an owner file left in /tmp names a worker whose afterAll
+// never finished; test-tmpdir-guard.ts reports every owner file and dir a run leaves. Mode 0o600: it holds argv and
+// cwd. Name must NOT match /llm[-_]?ext/i (leak marker).
+const createdIsoDirs = [createdDir, createdGovernorDir, createdScratchDir, createdOutputDir].filter(
+  (d): d is string => d !== null,
+);
+let ownerFile: string | null =
+  createdIsoDirs.length > 0 ? join("/tmp", `isoowner-${process.pid}-${Date.now()}.json`) : null;
+if (ownerFile) {
+  writeFileSync(
+    ownerFile,
+    JSON.stringify({
+      pid: process.pid,
+      ppid: process.ppid,
+      argv: process.argv,
+      cwd: process.cwd(),
+      poolId: process.env.VITEST_POOL_ID ?? null,
+      workerId: process.env.VITEST_WORKER_ID ?? null,
+      // vitest 4 sets the worker file path before it imports the setup files, and testPath reads it
+      // (getWorkerState().filepath). A beforeAll((_context, suite) => ...) is refused at load: vitest 4 reads a
+      // hook first parameter as a fixture and needs it destructured (FixtureParseError, 2026-11-28).
+      testPath: expect.getState().testPath ?? null,
+      dirs: createdIsoDirs,
+      at: new Date().toISOString(),
+    }),
+    { mode: 0o600 },
+  );
+}
 // A suite running in parallel, or a 2-core runner, sits over the default limits, and with no CPU floor every job would wait
 // for as long as it stays there. A test about the limits sets its own strict ones.
 process.env.LLM_EXT_GOVERNOR_CPU_LIMIT_PCT ??= "100";
@@ -89,5 +121,10 @@ afterAll(() => {
     delete process.env.LLM_EXT_GOVERNOR_DIR;
     rmSync(createdGovernorDir, { recursive: true, force: true });
     createdGovernorDir = null;
+  }
+  // Last, after every dir is gone: an owner file still in /tmp then means this afterAll did not finish (TRDD-NL4MGJVA).
+  if (ownerFile) {
+    rmSync(ownerFile, { force: true });
+    ownerFile = null;
   }
 });

@@ -16,6 +16,7 @@
 import { execFileSync } from "node:child_process";
 import {
   closeSync,
+  constants,
   existsSync,
   linkSync,
   openSync,
@@ -27,7 +28,7 @@ import {
   writeSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 const ROOTS = ["/tmp", tmpdir()].filter((r, i, a) => existsSync(r) && a.indexOf(r) === i);
 const PROJECT_MARKER = /llm[-_]?ext/i;
@@ -46,6 +47,67 @@ const PERSISTENT_CACHES = ["/tmp/llm-ext-llama-cache"];
 // janitor, during the run. No llm-ext code or test creates a "jev-score-" name (0 hits in scripts/), so exempting
 // this one exact foreign prefix hides no leak of ours. Add a prefix here only for a creator outside this repository.
 const FOREIGN_PREFIXES = ["jev-score-llm-ext-"];
+
+// WHY (TRDD-NL4MGJVA): test-hermetic-config.ts names its isolation dirs cfgiso-/goviso-/scriso-/outiso- with NO
+// project marker, so the leak check in setup() never sees them, and sets of them piled up in /tmp unnoticed. Until
+// the cause is named this only REPORTS what a run leaves (what each dir holds, and each isoowner- file, which names
+// the process that made the dirs): to stderr and, because a passing run may hide its stderr, appended to
+// ISO_REPORT_LOG. It removes nothing, so the evidence stays in /tmp to be read; it fails the run only when the
+// report itself cannot be written (see setup()).
+const ISO_DIR = /^(cfgiso|goviso|scriso|outiso)-/;
+const ISO_OWNER = /^isoowner-\d+-\d+\.json$/;
+// One log per user: /tmp is shared, so a fixed name could be a 0600 file of another user (EACCES) or a symlink
+// planted by one; reportIsolationLeftovers also opens it with O_NOFOLLOW.
+export const ISO_REPORT_LOG = join("/tmp", `isoleak-report-${process.getuid?.() ?? "nouid"}.log`);
+
+/** The isolation entries of one temp root that are in `now` but were not in `before`, as sorted full paths. */
+export function isolationLeftovers(root: string, before: ReadonlySet<string>, now: Iterable<string>): string[] {
+  const left: string[] = [];
+  for (const name of now) {
+    if (!before.has(name) && (ISO_DIR.test(name) || ISO_OWNER.test(name))) left.push(join(root, name));
+  }
+  return left.sort();
+}
+
+/** One line per entry: an owner file with its JSON, or a dir with what it holds and when it last changed. */
+export function describeLeftover(entry: string): string {
+  try {
+    if (ISO_OWNER.test(basename(entry))) return `${entry}: ${readFileSync(entry, "utf8")}`;
+    const files = readdirSync(entry);
+    const held = files.length === 0 ? "empty" : `holds ${files.join(", ")}`;
+    return `${entry}: ${held}, modified ${statSync(entry).mtime.toISOString()}`;
+  } catch (e) {
+    // Reported, not swallowed: the entry may have been removed between the listing and this read.
+    return `${entry}: unreadable (${(e as Error).message})`;
+  }
+}
+
+/**
+ * Appends the report to `logPath` (created 0o600, since owner files hold argv and cwd; a symlink is refused with
+ * ELOOP) and then writes it with `write`. Throws when the log cannot be written.
+ */
+export function reportIsolationLeftovers(
+  entries: readonly string[],
+  logPath: string,
+  write: (text: string) => void = (text) => {
+    process.stderr.write(text);
+  },
+): string | null {
+  if (entries.length === 0) return null;
+  const text =
+    `TRDD-NL4MGJVA: ${entries.length} isolation entr${entries.length === 1 ? "y" : "ies"} left by this run ` +
+    `(${new Date().toISOString()}, pid ${process.pid}, cwd ${process.cwd()}):\n  ${entries.map(describeLeftover).join("\n  ")}\n`;
+  // O_NOFOLLOW is absent on Windows: there the flag is 0 and the open follows links as usual.
+  const noFollow = (constants.O_NOFOLLOW as number | undefined) ?? 0;
+  const fd = openSync(logPath, constants.O_WRONLY | constants.O_APPEND | constants.O_CREAT | noFollow, 0o600);
+  try {
+    writeSync(fd, text);
+  } finally {
+    closeSync(fd);
+  }
+  write(text);
+  return text;
+}
 
 function snapshot(): Map<string, Set<string>> {
   return new Map(ROOTS.map((r) => [r, new Set(readdirSync(r))]));
@@ -219,8 +281,9 @@ export default function setup(): () => void {
   return () => {
     // finally: a leak failure below must still release the lock.
     try {
+      const after = snapshot();
       const leaked: string[] = [];
-      for (const [root, names] of snapshot()) {
+      for (const [root, names] of after) {
         for (const name of names) {
           const entry = join(root, name);
           if (
@@ -231,6 +294,17 @@ export default function setup(): () => void {
           )
             leaked.push(entry);
         }
+      }
+      // TRDD-NL4MGJVA: in its own try, after the leak list is complete and before the leak check throws, so a
+      // failed report can neither skip the leak check nor pass unseen (a teardown throw alone leaves exit code 0).
+      try {
+        reportIsolationLeftovers(
+          [...after].flatMap(([root, names]) => isolationLeftovers(root, before.get(root) ?? new Set(), names)),
+          ISO_REPORT_LOG,
+        );
+      } catch (e) {
+        process.exitCode = 1;
+        process.stderr.write(`TRDD-NL4MGJVA: the isolation-leftover report failed: ${(e as Error).message}\n`);
       }
       if (leaked.length > 0) {
         // A throw alone is only REPORTED ("error during close") — vitest still

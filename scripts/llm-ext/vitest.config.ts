@@ -682,6 +682,8 @@ export default defineConfig({
       'src/config-dir-hermetic.test.ts',
       // TRDD-4HRFC42S: getConfigDir() throws under vitest when it would resolve to the real ~/.llm-externalizer.
       'src/config-dir-test-guard.test.ts',
+      // TRDD-NL4MGJVA: the guard's isolation-leftover report and the hermetic setup's owner file.
+      'src/test-tmpdir-guard-iso.test.ts',
       'src/backup-exclusive.test.ts',
       // TRDD w2-honest-402 — a static profile with no free models must not
       // claim a switch to free that never happened (classifyError Path 1,
