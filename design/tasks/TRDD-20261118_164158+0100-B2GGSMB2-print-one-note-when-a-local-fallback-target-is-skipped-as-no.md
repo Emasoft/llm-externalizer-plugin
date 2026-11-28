@@ -1,10 +1,10 @@
 ---
 trdd-id: B2GGSMB2
 title: Print one note when a local fallback target is skipped as not ready
-column: dev
+column: testing
 status: tasked
 created: 2026-11-18T16:41:58+0100
-updated: 2026-11-28T06:57:19+0100
+updated: 2026-11-28T07:33:13+0100
 current-owner: main-agent@llm-externalizer-plugin
 created-by: main-agent@llm-externalizer-plugin
 task-type: feature
@@ -17,6 +17,7 @@ approval-judge: main-agent@llm-externalizer-plugin
 approval-datetime: 2026-11-18T16:41:58+0100
 parent-trdd: 4AKLHLB4
 derived: true
+implementation-commits: [1502ed40, e01e7258]
 ---
 
 # Print one note when a local fallback target is skipped as not ready
@@ -27,6 +28,7 @@ When a ready-check skips a local fallback target, print one stderr line naming t
 
 - 2026-11-18T16:41:58+0100 — MANDATE issued by main-agent@llm-externalizer-plugin (min-approval-requirement: none). Pre-approved: issuer authority >= required approver. No approval request was sent.
 - 2026-11-28T06:55:26+0100 — column → dev by main-agent@llm-externalizer-plugin. Work starts: design settled after the round 2 review, commit 1 dispatched
+- 2026-11-28T07:33:13+0100 — column → testing by main-agent@llm-externalizer-plugin. Code in 1502ed40 and e01e7258, single test files pass; awaiting the pre-push full suite
 
 ## Design 2026-11-28
 
@@ -40,6 +42,13 @@ When a ready-check skips a local fallback target, print one stderr line naming t
 
 ## Acceptance
 
-- [ ] localTargetCheck reports one reason per reported skip, and readyLocalTarget gives its callers the same target as before (unit tests in local-fallback-setting.test.ts).
-- [ ] A credit failure on paid with a configured but unready local profile prints exactly one note per command naming the profile and the reason, and the original error is thrown (local-fallback-not-ready.test.ts).
-- [ ] The skipped-target note and the not-ready note share one latch per command, and a new command prints its own note (local-fallback-not-ready.test.ts).
+- [x] localTargetCheck reports one reason per reported skip, and readyLocalTarget gives its callers the same target as before (unit tests in local-fallback-setting.test.ts).
+- [x] A credit failure on paid with a configured but unready local profile prints exactly one note per command naming the profile and the reason, and the original error is thrown (local-fallback-not-ready.test.ts).
+- [x] The skipped-target note and the not-ready note share one latch per command, and a new command prints its own note (local-fallback-not-ready.test.ts).
+
+## Correction 2026-11-28
+
+- The built-in local_llama, and locals-mlx where llm-ext adds it, are configured on every install (the first boot adds them, even in test fixtures), so the no-entry case for an unconfigured candidate almost never applies: the note prints on every install with no ready local model, for refused-key, paid-credit and outage failures.
+- Besides line 149, the without-run assertion of local-fallback-not-ready.test.ts changed too: it now expects exactly one note naming local_llama. The test line numbers listed in the design section are those before commit 1502ed40.
+- Isolation gap: the not-ready test fixture does not redirect HF_HUB_CACHE, so the locals-mlx reason in its note comes from the host Hugging Face cache; the assertions do not depend on it.
+- Implemented in 1502ed40 (localTargetCheck) and e01e7258 (the note, tests, docs). local-fallback-e2e.test.ts and the full suite run only at the pre-push gate.
